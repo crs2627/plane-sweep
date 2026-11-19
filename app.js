@@ -191,19 +191,12 @@ document.querySelector("#trace-file").addEventListener("change", async event => 
 });
 
 drawAxes();
-if (window.location.protocol === "file:") {
-  loadStatus.textContent = "Choose trace.json to load the example.";
-} else {
-  fetch("trace.json")
-    .then(response => {
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return response.json();
-    })
-    .then(data => {
-      loadTrace(data);
-      loadStatus.textContent = "Loaded trace.json.";
-    })
-    .catch(error => {
-      loadStatus.textContent = `Could not load trace.json: ${error.message}. You can choose it below.`;
-    });
-}
+const exampleSegments = [
+  { id: 0, label: "A", start: [0, 2], end: [10, 8] },
+  { id: 1, label: "B", start: [1, 8], end: [11, 2] },
+  { id: 2, label: "C", start: [2, 5], end: [4, 5] },
+  { id: 3, label: "D", start: [3, 10], end: [12, 10] },
+];
+
+loadTrace(runPlaneSweep(exampleSegments));
+loadStatus.textContent = "Loaded the predefined example.";
