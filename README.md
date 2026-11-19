@@ -14,4 +14,4 @@ Watch what happens with A and B. The sweep queues their crossing, then cancels i
 
 - [plane_sweep.js](plane_sweep.js) runs the algorithm and saves a snapshot after each event. It uses integer grid coordinates for endpoints and exact arithmetic to compare event positions.
 - [app.js](app.js) defines the example and uses the snapshots to update the SVG, queue, active list, and pseudocode highlight.
-- [trace.json](trace.json) contains the saved run from my Python implementation. You can open it with **Load trace** to compare it with the JavaScript run.
+- [trace.json](trace.json) contains the saved Python run for comparison.

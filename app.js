@@ -178,18 +178,6 @@ ui.resetButton.addEventListener("click", () => {
   }
 });
 
-const loadStatus = document.querySelector("#load-status");
-document.querySelector("#trace-file").addEventListener("change", async event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  try {
-    loadTrace(JSON.parse(await file.text()));
-    loadStatus.textContent = `Loaded ${file.name}.`;
-  } catch (error) {
-    loadStatus.textContent = `Could not load trace: ${error.message}`;
-  }
-});
-
 drawAxes();
 const exampleSegments = [
   { id: 0, label: "A", start: [0, 2], end: [10, 8] },
@@ -199,4 +187,3 @@ const exampleSegments = [
 ];
 
 loadTrace(runPlaneSweep(exampleSegments));
-loadStatus.textContent = "Loaded the predefined example.";
