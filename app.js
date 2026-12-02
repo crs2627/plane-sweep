@@ -14,6 +14,7 @@ const ui = {
   crossingMath: document.querySelector("#crossing-math"),
   mathEquations: document.querySelector("#math-equations"),
   mathSolution: document.querySelector("#math-solution"),
+  mathDifference: document.querySelector("#math-difference"),
   mathOrder: document.querySelector("#math-order"),
   nextButton: document.querySelector("#next-button"),
   resetButton: document.querySelector("#reset-button"),
@@ -128,7 +129,7 @@ function renderCrossingMath(snapshot) {
       trace.segments.find(segment => segment.id === id);
     const dx = endX - x;
     const dy = endY - y;
-    return { label, dx, dy, interceptNumerator: y * dx - dy * x };
+    return { label, x, endX, dx, dy, interceptNumerator: y * dx - dy * x };
   });
   renderList(ui.mathEquations, lines.map(({ label, dx, dy, interceptNumerator }) =>
     `${label}: ${dx}y = ${dy}x ${interceptNumerator < 0 ? "−" : "+"} ${Math.abs(interceptNumerator)}`));
@@ -141,11 +142,23 @@ function renderCrossingMath(snapshot) {
     `Set the two heights equal and clear the denominators. That gives ${coefficient}x = ${constant}, ` +
     `so x = ${constant}/${coefficient}. Substituting into either line gives the crossing at (${x}, ${y}).`;
 
+  ui.mathSolution.textContent +=
+    ` The crossing lies inside both segments because x = ${x} is between ${a.x} and ${a.endX} ` +
+    `for ${a.label}, and between ${b.x} and ${b.endX} for ${b.label}.`;
+
+  const denominator = a.dx * b.dx;
+  const offset = constant < 0 ? `+ ${-constant}` : `− ${constant}`;
+  const leftSign = coefficient > 0 ? "negative" : "positive";
+  const rightSign = coefficient > 0 ? "positive" : "negative";
+  ui.mathDifference.textContent =
+    `Subtract ${b.label}’s height from ${a.label}’s: (${coefficient}x ${offset})/${denominator}. ` +
+    `That is (${coefficient}/${denominator}) × (x − (${constant}/${coefficient})). ` +
+    `The difference is ${leftSign} just before the crossing, zero at the crossing, and ${rightSign} just after it.`;
+
   const pairOrder = order => order.filter(id => event.segment_ids.includes(id))
     .map(id => labels.get(id)).join(" above ");
   ui.mathOrder.textContent =
-    `Before the crossing: ${pairOrder(snapshot.active_before)}. After: ${pairOrder(snapshot.active_after)}. ` +
-    "The heights are equal at the crossing. The line with the larger slope moves upward relative to the other as x increases, so the two trade places.";
+    `Before the crossing, ${pairOrder(snapshot.active_before)}. After the crossing, ${pairOrder(snapshot.active_after)}.`;
 }
 
 function renderSnapshot() {

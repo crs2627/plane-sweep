@@ -74,3 +74,13 @@ h2 {
 #drawing-status {
   min-block-size: 1.45em;
 }
+
+.crossing-example {
+  margin: 1rem 0;
+}
+
+.crossing-example svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}

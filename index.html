@@ -63,10 +63,11 @@
   <p id="explanation-text" aria-live="polite">No data loaded.</p>
   <details id="crossing-math" hidden>
     <summary>Show the math</summary>
-    <p>Each segment follows a line. These equations come from its endpoints, using the
-      slope (change in y divided by change in x).</p>
+    <p>Use the endpoints to find each line's slope. Divide the change in y by
+      the change in x, then use either endpoint to write the equation.</p>
     <ul id="math-equations"></ul>
     <p id="math-solution"></p>
+    <p id="math-difference"></p>
     <p id="math-order"></p>
   </details>
 
@@ -95,99 +96,150 @@ while Q is not empty:
 
   <hr>
   <section aria-labelledby="background-title">
-    <h2 id="background-title">About this project</h2>
-    <p>Charlie Solari - CSCI 716</p>
-    <p>This application illustrates how a plane sweep finds intersections among line
-      segments. It connects each event to the event queue, the active segment order,
-      and the neighbor checks performed by the algorithm.</p>
+    <h2 id="background-title">Finding segment crossings</h2>
+    <p>Charlie Solari · CSCI 716</p>
+    <p>Given a drawing of line segments, where do they cross? The demo works with
+      segments of nonzero length that aren't vertical. It assumes segments don't
+      overlap, touch at an endpoint, or meet three or more at a time.</p>
 
-    <h2>Problem and assumptions</h2>
-    <p>The input is a set of line segments in the plane; the output is the set of
-      intersection points. The explanation below assumes nonzero, nonvertical
-      segments, no overlapping segments, no endpoint contacts, no three segments
-      meeting at one point. Events at different heights can share an x-coordinate.
-      The sweep processes crossings first, then ends, then starts. Each event gets its
-      own playback step.</p>
+    <h2>Why use a sweep line?</h2>
+    <p>You could check every pair. With 100 segments, that's 4,950 checks, even on
+      a drawing where nothing crosses. In general, <var>n</var> segments give
+      <var>n</var>(<var>n</var> − 1)/2 pairs.</p>
+    <p>Instead, picture a vertical line moving from left to right. List the
+      segments it touches from top to bottom. Those are the active segments.
+      Just before two segments cross, they have to be next to each other on
+      that list. So when a pair becomes neighbors, check whether they'll cross
+      farther to the right. If they will, put the crossing in the event queue.</p>
+    <p>The queue starts with all the endpoints. As the sweep runs, it also picks
+      up crossings. The next item in the queue tells you where to move the line.</p>
 
-    <h2>How the sweep works</h2>
-    <p>A vertical line moves from left to right. The event queue contains endpoints
-      and discovered future crossings. The status structure contains active segments
-      in top-to-bottom order. Between events, this order does not change.</p>
+    <h2>Where the three event types come from</h2>
+    <p>What could change the active list as the line moves? The endpoints
+      tell us when a segment enters or leaves the list. Between endpoints,
+      each active segment's height changes continuously. Two segments can
+      trade places only if their heights become equal somewhere in between.
+      That gives us the third event, a crossing.</p>
+    <p>Watch how little of the list changes. If the order is U, V and S starts
+      between them, U–V stops being a neighbor pair and U–S and S–V take its
+      place. If S ends, that change happens in reverse. At a crossing, an order
+      of U, A, B, V becomes U, B, A, V. A and B still touch in the list, but the
+      outside pairs change from U–A and B–V to U–B and A–V.</p>
+
+    <h2>What happens at each event</h2>
     <ul>
-      <li>At a start endpoint, insert the segment and check its immediate neighbors.</li>
-      <li>At an end endpoint, remove the segment and check the pair exposed across the gap.</li>
-      <li>At a crossing, report the point, swap the crossing pair, and check the new outer neighbors.</li>
+      <li><strong>Start.</strong> Add the segment to the active list and check its new neighbors.</li>
+      <li><strong>End.</strong> Remove the segment and check the two segments on either side of the gap.</li>
+      <li><strong>Crossing.</strong> Report the point, swap the two segments, and check their new neighbors.</li>
     </ul>
-    <p>Here the Python status structure is an AVL tree, and the event queue is an
-      indexed min-heap. Crossing events are canceled when their segments are no
-      longer adjacent. A pair is checked again if it becomes adjacent later.</p>
-    <p>The standard event cases are described in
-      <a href="https://courses.csail.mit.edu/6.854/19/Scribe/s27-sweepline/s27-sweepline.html">MIT's sweep-line lecture notes</a>;
-      this implementation sweeps left to right.</p>
+    <p>When a pair stops being neighbors, take its crossing out of the queue.
+      If the pair becomes neighbors again, check it again.</p>
+    <p>Several events can happen at the same x-coordinate. Process crossings
+      first, then ends, then starts. Within each group, go from top to bottom.
+      On the plot, the sweep line stays in the same column through those steps.</p>
 
-    <h2>Why checking neighbors is enough</h2>
-    <p><strong>Claim.</strong> Two segments crossing at an isolated interior point p
-      are adjacent immediately before the sweep reaches p.</p>
-    <p><strong>Proof sketch.</strong> Choose a sufficiently small disk around p that
-      contains no endpoints and meets no segments other than the crossing pair.
-      Such a disk exists because the input is finite and no third segment contains p.
-      Just to the left of p, both segments meet the sweep line inside this disk.
-      The vertical interval between those two intersections is also inside the disk,
-      so no third segment can lie between them. Therefore they are neighbors.</p>
-    <p>This is the neighbor lemma used in
-      <a href="https://jeffe.cs.illinois.edu/teaching/compgeom/2021/refs/Mount.pdf">David Mount's computational geometry notes</a>.
-      It does not mean that intersecting segments are neighbors throughout the sweep.</p>
+    <h2>Why checking neighbors works</h2>
+    <p>Draw a tiny circle around a crossing. You can make it small enough that
+      only the two crossing segments pass through it. Move the sweep line just
+      to the left of the crossing so it hits both segments inside the circle.
+      The vertical gap between them is inside the circle too, so no third
+      segment can sit between them in the active list.</p>
+    <p>Suppose the sweep misses a crossing. Take the first one it misses in
+      event order. Its segments must be neighbors just before it happens.
+      Go back to the last event where they became neighbors. The sweep checked
+      them then and queued the crossing. It would only cancel that entry if
+      they stopped being neighbors, but they stayed together in the list.
+      So the crossing would still be in the queue and the sweep would have to
+      process it before passing it. That rules out a first missed crossing.</p>
 
-    <h2>Why no crossing is missed</h2>
-    <p>Maintain three invariants after each event:</p>
-    <ol>
-      <li>T tracks the active order after each event. Once all events at an x-coordinate
-        are processed, it gives the order just to the right of that x-coordinate.</li>
-      <li>Each adjacent pair with a strictly future crossing has that crossing queued.</li>
-      <li>All crossings at or to the left of the processed event have been reported.</li>
-    </ol>
-    <p>Initially T is empty and there are no earlier crossings. An insertion,
-      removal, or crossing changes only local adjacencies; updating those pairs
-      preserves the first two invariants. Suppose a crossing were missed. Immediately
-      before it, the neighbor lemma makes its segments adjacent. Their last adjacency
-      change must therefore have scheduled it, and it remains queued while they stay
-      adjacent. The queue cannot advance past it without processing it, contradicting
-      the supposed omission. Reported points come from actual segment-intersection
-      tests, so no false points are introduced.</p>
-    <p>For the event-invariant approach, see
-      <a href="https://www.cs.tulane.edu/~carola/teaching/cs6463/fall10/slides/sweepline.pdf">Carola Wenk's plane-sweep slides</a>.</p>
+    <h2>Try it with A, B, and C</h2>
+    <p>At step 2, A and B become neighbors. Find their crossing in the event
+      queue. Click <strong>Next</strong> and watch it disappear when C starts
+      between them. At step 5, C ends and the crossing goes back in the queue.
+      At step 6, A and B cross at (5.5, 5.3). Look at the active list to see
+      their order flip, or open <strong>Show the math</strong> to work out
+      the point from their equations.</p>
 
-    <h2>What the example demonstrates</h2>
-    <p>When B starts, the A/B crossing is scheduled. C then starts between A and B,
-      canceling that event. When C ends, A and B become neighbors again and their
-      crossing is rescheduled. At (5.5, 5.3), the algorithm reports the point and swaps
-      their order. Canceling an event changes the queue, not the geometric input.</p>
+    <details>
+      <summary>How the code tests for a crossing</summary>
+      <p>Call the left endpoints <var>P</var> and <var>Q</var>. Let <var>r</var>
+        and <var>s</var> be the vectors from the left endpoints to the right
+        endpoints. A point along the first segment is <code>P + tr</code>.
+        At <code>t = 0</code> you're at the left endpoint, and at
+        <code>t = 1</code> you're at the right. The second segment works
+        the same way with <code>Q + us</code>.</p>
+      <p>At an intersection, <code>P + tr = Q + us</code>, so
+        <code>tr − us = Q − P</code>. The 2D cross product is
+        <code>a × b = aₓbᵧ − aᵧbₓ</code>, and a vector crossed with itself
+        gives zero. Cross both sides with <var>s</var> to make the
+        <code>us</code> term drop out. Cross with <var>r</var> instead
+        to make the <code>tr</code> term drop out. That leaves:</p>
+      <ul>
+        <li><code>t = ((Q − P) × s) / (r × s)</code></li>
+        <li><code>u = ((Q − P) × r) / (r × s)</code></li>
+      </ul>
+      <p>A zero denominator means the lines are parallel or lie on top of one
+        another, so the code checks that case separately. Otherwise, both
+        <var>t</var> and <var>u</var> must be strictly between 0 and 1 for a
+        crossing inside both segments. The code keeps the numerators and
+        denominator as integers so it can compare event positions exactly.</p>
+      <h3>When the lines cross past an endpoint</h3>
+      <p>Take A from (0, 0) to (2, 2) and B from (2, 3) to (4, 3).
+        Extend A past its right endpoint and it meets B at (3, 3).</p>
+      <figure class="crossing-example">
+        <svg viewBox="0 0 340 250" width="340" height="250" role="img"
+          aria-labelledby="extension-title extension-description">
+          <title id="extension-title">A line crosses B beyond the end of segment A</title>
+          <desc id="extension-description">A rises from (0, 0) to (2, 2). Its dashed
+            extension meets horizontal segment B at (3, 3), halfway along B.</desc>
+          <path d="M40 207H300 M40 207V24" fill="none" stroke="#888"/>
+          <path d="M40 207L156 111" stroke="#1455b5" stroke-width="3"/>
+          <path d="M156 111L214 63" stroke="#1455b5" stroke-width="3" stroke-dasharray="6 4"/>
+          <path d="M156 63H272" stroke="#b45309" stroke-width="3"/>
+          <circle cx="40" cy="207" r="3" fill="#1455b5"/>
+          <circle cx="156" cy="111" r="3" fill="#1455b5"/>
+          <circle cx="156" cy="63" r="3" fill="#b45309"/>
+          <circle cx="272" cy="63" r="3" fill="#b45309"/>
+          <circle cx="214" cy="63" r="5" fill="white" stroke="#222" stroke-width="2"/>
+          <g fill="currentColor" font-size="13">
+            <text x="45" y="227">(0, 0)</text>
+            <text x="161" y="128">(2, 2)</text>
+            <text x="149" y="52" text-anchor="end">(2, 3)</text>
+            <text x="214" y="47" text-anchor="middle">(3, 3)</text>
+            <text x="277" y="68">(4, 3)</text>
+            <text x="94" y="151" fill="#1455b5">A</text>
+            <text x="247" y="84" fill="#b45309">B</text>
+            <text x="306" y="211">x</text>
+            <text x="36" y="18">y</text>
+          </g>
+        </svg>
+        <figcaption>The dashed part shows how far you'd have to extend A to reach B.</figcaption>
+      </figure>
+      <p>Write A as <code>(2t, 2t)</code> and B as <code>(2 + 2u, 3)</code>.
+        Matching the y-coordinates gives <code>2t = 3</code>, so
+        <code>t = 1.5</code>. Matching the x-coordinates then gives
+        <code>3 = 2 + 2u</code>, so <code>u = 0.5</code>.</p>
+      <p>That's halfway along B and half a segment length past the end of A.
+        Since <code>t &gt; 1</code>, the sweep never queues this point as a crossing.</p>
+    </details>
 
     <h2>Running time</h2>
-    <p>Let n be the segment count and k the number of crossings. The sweep
-      processes 2n endpoint events and k crossing events. Each event changes
-      a constant number of neighbor relationships. My Python implementation
-      uses an AVL tree and an indexed min-heap, which gives
-      O((n + k) log n) time under constant-cost geometric arithmetic.</p>
-    <p>The browser demo uses arrays for both the active order and the event
-      queue. It scans and shifts array entries, sorts the pending queue after
-      each event, and saves snapshots for playback. Each snapshot can store
-      O(n) queue and status entries plus up to O(k) reported intersections.</p>
-    <p>The standard sweep bound is discussed in
-      <a href="https://courses.csail.mit.edu/6.854/19/Scribe/s27-sweepline/s27-sweepline.html">MIT's lecture notes</a>.
-      Dense inputs can have k = Θ(n<sup>2</sup>), so this bound does not promise an improvement
-      over brute force on every input.</p>
+    <p>With <var>n</var> segments and <var>k</var> crossings, there are
+      2<var>n</var> endpoints and <var>k</var> crossings to process. Each
+      event changes only a few neighbor relationships. The Python implementation
+      uses an AVL tree for the active segments and an indexed min-heap for the
+      queue. With O(log <var>n</var>) per update and constant-time geometry
+      checks, the sweep takes O((<var>n</var> + <var>k</var>) log <var>n</var>) time.</p>
+    <p>The browser demo uses arrays, sorts the queue after each event, and
+      saves a snapshot for every step. The bound above is for the Python
+      sweep. If nearly every pair crosses, <var>k</var> itself can be
+      on the order of <var>n</var><sup>2</sup>.</p>
 
-    <h2>Applications</h2>
-    <p>Finding segment intersections is useful when geometric data needs to be
-      combined or checked:</p>
+    <h2>Where this comes up</h2>
     <ul>
-      <li><strong>Geographic information systems:</strong> overlay map layers, such
-        as road and river networks, and find where their line segments cross.</li>
-      <li><strong>Computer-aided design:</strong> find intersections between polygon
-        boundaries as a step toward computing unions or intersections of shapes.</li>
-      <li><strong>Robotics:</strong> intersection tests can help determine whether a
-        proposed path crosses obstacle boundaries in a planar model.</li>
+      <li>On a map, you might want to find where roads cross a river.</li>
+      <li>In CAD, finding where polygon edges cross is one step in combining two shapes.</li>
+      <li>For a robot moving on a floor plan, you can check whether a planned path crosses an obstacle boundary.</li>
     </ul>
 
     <h2>References</h2>
