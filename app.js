@@ -261,7 +261,7 @@ function renderPrediction() {
 function renderSnapshot() {
   const snapshot = trace.snapshots[stepIndex];
   renderPrediction();
-  highlightPseudocode(snapshot.event?.type ?? "initial");
+  highlightPseudocode(snapshot.event?.type ?? "initial", snapshot.actions);
   drawSegments(trace.segments, snapshot);
   renderNeighborChecks(snapshot.actions);
   ui.sweep.replaceChildren();
@@ -297,7 +297,7 @@ function renderSnapshot() {
   ui.resetButton.disabled = stepIndex === 0;
 }
 
-function highlightPseudocode(kind) {
+function highlightPseudocode(kind, actions = []) {
   const descriptions = {
     initial: "Setup",
     start: "Start event",
@@ -309,6 +309,10 @@ function highlightPseudocode(kind) {
     element.classList.toggle("current-code", block === kind);
     if (block === kind) element.setAttribute("aria-current", "step");
     else element.removeAttribute("aria-current");
+  }
+  const actionTypes = new Set(actions.map(action => action.type));
+  for (const action of ["cancel", "check", "schedule"]) {
+    document.querySelector(`#code-${action}`).classList.toggle("current-code", actionTypes.has(action));
   }
   document.querySelector("#pseudocode-status").textContent = descriptions[kind] ?? "Complete a valid drawing to highlight an event.";
 }
