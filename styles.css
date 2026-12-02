@@ -238,14 +238,19 @@ summary {
   margin: 0;
 }
 
-#drawing-help, #drawing-status {
+#drawing-help, #drawing-status, .drawing-rules {
   margin: 0;
   font-size: 0.9rem;
   color: #465361;
 }
 
-#drawing-status {
+.drawing-rules, #drawing-status {
   flex-basis: 100%;
+}
+
+.drawing-rules ul {
+  margin: 4px 0;
+  padding-left: 1.5em;
 }
 
 .crossing-example {
