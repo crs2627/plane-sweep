@@ -1,5 +1,7 @@
 body {
   margin: 20px;
+  font-family: system-ui, sans-serif;
+  line-height: 1.45;
 }
 
 .workspace {
@@ -9,11 +11,18 @@ body {
   gap: 24px;
 }
 
+.plot {
+  flex: 0 1 640px;
+  min-width: 0;
+}
+
 #scene {
-  width: 640px;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
   max-width: 100%;
   height: auto;
-  border: 1px solid black;
+  border: 1px solid #9aa5b1;
 }
 
 h2 {
@@ -32,4 +41,50 @@ h2 {
 .current-code {
   background: #fff2a8;
   font-weight: bold;
+}
+
+#grid-layer[hidden] {
+  display: none;
+}
+
+#grid-layer line {
+  stroke: #dbe2ea;
+}
+
+#scene.drawing-mode {
+  cursor: crosshair;
+  user-select: none;
+}
+
+button[aria-pressed="true"] {
+  font-weight: bold;
+  border-color: #1455b5;
+}
+
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.controls button,
+#drawing-controls button {
+  font: inherit;
+}
+
+.plot-legend {
+  margin: 8px 0;
+  font-size: 0.9rem;
+  color: #465361;
+}
+
+#drawing-controls {
+  max-width: 640px;
+}
+
+#drawing-status {
+  min-block-size: 1.45em;
 }

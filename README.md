@@ -10,6 +10,14 @@ Click **Next** to process one event at a time. The queue shows what's coming up,
 
 Watch what happens with A and B. The sweep queues their crossing, then cancels it at step 3 when C comes between them. When C ends at step 5, A and B become neighbors again. At step 6, they cross at (5.5, 5.3) and swap places in the active list.
 
+## Draw your own segments
+
+Choose **Draw your own** and click two grid points for each segment. Each endpoint
+needs a different x-coordinate, so the grid fits up to seven segments. For a quick
+test, draw (1, 1) to (7, 7) and (2, 6) to (8, 0). Click **Run Sweep** and use
+**Next** to find the crossing at (4, 4). **Undo** removes the last endpoint
+in progress or the last completed segment. **Clear** empties the drawing.
+
 ## How the code fits together
 
 - [plane_sweep.js](plane_sweep.js) runs the algorithm and saves a snapshot after each event. It uses integer grid coordinates for endpoints and exact arithmetic to compare event positions.

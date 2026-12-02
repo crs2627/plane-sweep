@@ -11,15 +11,43 @@
 <body>
   <h1>Plane Sweep Algorithm: An Interactive Learning Tool</h1>
 
+  <noscript><p>Open this page in a browser with JavaScript enabled to use the visualizer.</p></noscript>
+
+  <div class="controls" role="group" aria-label="Example mode">
+    <button id="example-button" type="button" aria-pressed="true">Built-in example</button>
+    <button id="custom-button" type="button" aria-pressed="false">Draw your own</button>
+  </div>
+  <div id="drawing-controls" hidden>
+    <p id="drawing-help">Click two grid points to draw a segment. With the grid focused, use the arrow keys
+      and press Enter to place an endpoint. Use a different x-coordinate for every endpoint.</p>
+    <p>
+      <button id="run-button" type="button" disabled>Run Sweep</button>
+      <button id="undo-button" type="button" disabled>Undo</button>
+      <button id="clear-button" type="button" disabled>Clear</button>
+    </p>
+    <p id="drawing-status" role="status"></p>
+  </div>
+
   <div class="workspace">
-    <svg id="scene" viewBox="0 0 580 520" role="img" aria-labelledby="scene-title">
-      <title id="scene-title">Line segments and sweep line</title>
-      <g id="axes-layer"></g>
-      <g id="segments-layer"></g>
-      <g id="sweep-layer"></g>
-      <g id="intersections-layer"></g>
-      <g id="labels-layer"></g>
-    </svg>
+    <div class="plot">
+      <svg id="scene" width="580" height="520" viewBox="0 0 580 520" role="img" aria-labelledby="scene-title">
+        <title id="scene-title">Line segments and sweep line</title>
+        <g id="grid-layer" aria-hidden="true" hidden></g>
+        <g id="axes-layer"></g>
+        <g id="segments-layer"></g>
+        <g id="sweep-layer"></g>
+        <g id="intersections-layer"></g>
+        <g id="labels-layer"></g>
+        <g id="drawing-layer" aria-hidden="true"></g>
+      </svg>
+      <div class="controls" role="group" aria-label="Sweep playback">
+        <button id="next-button" type="button" disabled>Next</button>
+        <button id="reset-button" type="button" disabled>Reset</button>
+        <span id="step-count">Loading the example…</span>
+      </div>
+      <p class="plot-legend">Blue: active. Orange: current event segments. Green dot: reported intersection.
+        Dashed line: sweep position. Active order is shown after the current event.</p>
+    </div>
 
     <div>
       <h2>Current event</h2>
@@ -34,14 +62,6 @@
       <p id="status-empty">None</p>
     </div>
   </div>
-  <p>Blue: active. Orange: current event segments. Green dot: reported intersection.
-    Dashed line: sweep position. Active order is shown after the current event.</p>
-
-  <p>
-    <button id="next-button" type="button" disabled>Next</button>
-    <button id="reset-button" type="button" disabled>Reset</button>
-    <span id="step-count">No data loaded</span>
-  </p>
 
   <h2>Explanation</h2>
   <p id="explanation-text" aria-live="polite">No data loaded.</p>
@@ -135,13 +155,16 @@ while Q is not empty:
       their order. Canceling an event changes the queue, not the geometric input.</p>
 
     <h2>Running time</h2>
-    <p>Let n be the segment count and k the number of crossings under the assumptions
-      above. There are 2n endpoint events and k crossing events. Each event changes
-      a constant number of adjacencies. Balanced-tree and indexed-heap operations
-      cost O(log n), giving O((n + k) log n) time under constant-cost geometric
-      arithmetic. Immediate cancellation keeps only O(n) pending neighbor crossings;
-      the working structures use O(n) space, excluding O(k) stored output.</p>
-    <p>This is the standard bound discussed in
+    <p>Let n be the segment count and k the number of crossings. The sweep
+      processes 2n endpoint events and k crossing events. Each event changes
+      a constant number of neighbor relationships. My Python implementation
+      uses an AVL tree and an indexed min-heap, which gives
+      O((n + k) log n) time under constant-cost geometric arithmetic.</p>
+    <p>The browser demo uses arrays for both the active order and the event
+      queue. It scans and shifts array entries, sorts the pending queue after
+      each event, and saves snapshots for playback. Each snapshot can store
+      O(n) queue and status entries plus up to O(k) reported intersections.</p>
+    <p>The standard sweep bound is discussed in
       <a href="https://courses.csail.mit.edu/6.854/19/Scribe/s27-sweepline/s27-sweepline.html">MIT's lecture notes</a>.
       Dense inputs can have k = Θ(n<sup>2</sup>), so this bound does not promise an improvement
       over brute force on every input.</p>

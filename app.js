@@ -14,11 +14,24 @@ const ui = {
   nextButton: document.querySelector("#next-button"),
   resetButton: document.querySelector("#reset-button"),
   stepCount: document.querySelector("#step-count"),
+  exampleButton: document.querySelector("#example-button"),
+  customButton: document.querySelector("#custom-button"),
+  drawingControls: document.querySelector("#drawing-controls"),
+  drawingStatus: document.querySelector("#drawing-status"),
+  grid: document.querySelector("#grid-layer"),
+  drawing: document.querySelector("#drawing-layer"),
+  runButton: document.querySelector("#run-button"),
+  undoButton: document.querySelector("#undo-button"),
+  clearButton: document.querySelector("#clear-button"),
 };
 
 let trace = null;
 let stepIndex = 0;
 let labels = new Map();
+let customMode = false;
+const customSegments = [];
+let firstEndpoint = null;
+let cursor = [0, 0];
 
 const plot = { left: 55, bottom: 470, scale: 36, maxX: 13, maxY: 11 };
 
@@ -150,7 +163,7 @@ function highlightPseudocode(kind) {
     if (block === kind) element.setAttribute("aria-current", "step");
     else element.removeAttribute("aria-current");
   }
-  document.querySelector("#pseudocode-status").textContent = descriptions[kind];
+  document.querySelector("#pseudocode-status").textContent = descriptions[kind] ?? "Run the sweep to highlight an event.";
 }
 
 function loadTrace(data) {
@@ -186,4 +199,159 @@ const exampleSegments = [
   { id: 3, label: "D", start: [3, 10], end: [12, 10] },
 ];
 
-loadTrace(runPlaneSweep(exampleSegments));
+const exampleTrace = runPlaneSweep(exampleSegments);
+loadTrace(exampleTrace);
+
+function drawGrid() {
+  const [left, bottom] = toScreen([0, 0]);
+  const [right, top] = toScreen([plot.maxX, plot.maxY]);
+  for (let x = 0; x <= plot.maxX; x++) {
+    const [sx] = toScreen([x, 0]);
+    ui.grid.append(svgElement("line", { x1: sx, y1: top, x2: sx, y2: bottom }));
+  }
+  for (let y = 0; y <= plot.maxY; y++) {
+    const [, sy] = toScreen([0, y]);
+    ui.grid.append(svgElement("line", { x1: left, y1: sy, x2: right, y2: sy }));
+  }
+}
+
+function drawMarkers() {
+  ui.drawing.replaceChildren();
+  if (!customMode) return;
+  if (firstEndpoint) {
+    const [cx, cy] = toScreen(firstEndpoint);
+    ui.drawing.append(svgElement("circle", { cx, cy, r: 5, fill: "#1455b5" }));
+  }
+  if (document.activeElement === ui.scene) {
+    const [cx, cy] = toScreen(cursor);
+    ui.drawing.append(svgElement("circle", {
+      cx, cy, r: 8, fill: "none", stroke: "#1455b5", "stroke-width": 2,
+    }));
+  }
+}
+
+function showDrawing(message) {
+  trace = null;
+  drawSegments(customSegments, { active_after: [] });
+  ui.sweep.replaceChildren();
+  ui.intersections.replaceChildren();
+  ui.currentEvent.textContent = "None";
+  renderList(ui.eventQueue, []);
+  renderList(ui.activeOrder, []);
+  document.querySelector("#queue-empty").hidden = false;
+  document.querySelector("#status-empty").hidden = false;
+  ui.nextButton.disabled = true;
+  ui.resetButton.disabled = true;
+  ui.stepCount.textContent = "";
+  ui.explanation.textContent = "Draw segments and run the sweep to see each event.";
+  highlightPseudocode(null);
+  ui.runButton.disabled = customSegments.length === 0 || firstEndpoint !== null;
+  ui.undoButton.disabled = customSegments.length === 0 && firstEndpoint === null;
+  ui.clearButton.disabled = ui.undoButton.disabled;
+  ui.drawingStatus.textContent = message;
+  drawMarkers();
+}
+
+function setMode(useCustom) {
+  customMode = useCustom;
+  ui.exampleButton.setAttribute("aria-pressed", String(!useCustom));
+  ui.customButton.setAttribute("aria-pressed", String(useCustom));
+  ui.drawingControls.hidden = !useCustom;
+  ui.grid.toggleAttribute("hidden", !useCustom);
+  ui.scene.classList.toggle("drawing-mode", useCustom);
+  if (useCustom) {
+    ui.scene.setAttribute("tabindex", "0");
+    ui.scene.setAttribute("role", "group");
+    ui.scene.setAttribute("aria-describedby", "drawing-help");
+    showDrawing(firstEndpoint ? "Choose the second endpoint." : "Choose the first endpoint.");
+  } else {
+    ui.scene.removeAttribute("tabindex");
+    ui.scene.setAttribute("role", "img");
+    ui.scene.removeAttribute("aria-describedby");
+    drawMarkers();
+    loadTrace(exampleTrace);
+  }
+}
+
+function placeEndpoint(point) {
+  const [x, y] = point;
+  if (firstEndpoint?.[0] === x ||
+      customSegments.some(({ start, end }) => start[0] === x || end[0] === x)) {
+    ui.drawingStatus.textContent = `x = ${x} is already in use. Choose a different x-coordinate.`;
+    drawMarkers();
+    return;
+  }
+  if (!firstEndpoint) {
+    firstEndpoint = point;
+    showDrawing(`First endpoint at (${x}, ${y}). Choose the second endpoint.`);
+    return;
+  }
+  const id = customSegments.length;
+  const label = String.fromCharCode(65 + id);
+  customSegments.push({ id, label, start: firstEndpoint, end: point });
+  firstEndpoint = null;
+  showDrawing(customSegments.length * 2 === plot.maxX + 1
+    ? `Added ${label}. All x-coordinates are in use. Run the sweep or undo a segment.`
+    : `Added ${label}. Draw another segment or run the sweep.`);
+}
+
+ui.scene.addEventListener("click", event => {
+  if (!customMode) return;
+  const matrix = ui.scene.getScreenCTM();
+  if (!matrix) return;
+  const point = ui.scene.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+  const svgPoint = point.matrixTransform(matrix.inverse());
+  const x = Math.round((svgPoint.x - plot.left) / plot.scale);
+  const y = Math.round((plot.bottom - svgPoint.y) / plot.scale);
+  if (x < 0 || x > plot.maxX || y < 0 || y > plot.maxY) return;
+  cursor = [x, y];
+  placeEndpoint(cursor);
+});
+
+ui.scene.addEventListener("keydown", event => {
+  if (!customMode) return;
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    placeEndpoint(cursor);
+    return;
+  }
+  const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowDown: [0, -1], ArrowUp: [0, 1] };
+  if (!Object.hasOwn(moves, event.key)) return;
+  event.preventDefault();
+  const [dx, dy] = moves[event.key];
+  cursor = [
+    Math.min(plot.maxX, Math.max(0, cursor[0] + dx)),
+    Math.min(plot.maxY, Math.max(0, cursor[1] + dy)),
+  ];
+  ui.drawingStatus.textContent = `Grid point (${cursor.join(", ")}). Press Enter to place an endpoint.`;
+  drawMarkers();
+});
+
+ui.scene.addEventListener("focus", drawMarkers);
+ui.scene.addEventListener("blur", drawMarkers);
+ui.exampleButton.addEventListener("click", () => setMode(false));
+ui.customButton.addEventListener("click", () => {
+  if (!customMode) setMode(true);
+});
+ui.undoButton.addEventListener("click", () => {
+  if (firstEndpoint) firstEndpoint = null;
+  else customSegments.pop();
+  showDrawing("Choose the first endpoint.");
+});
+ui.clearButton.addEventListener("click", () => {
+  customSegments.length = 0;
+  firstEndpoint = null;
+  showDrawing("Choose the first endpoint.");
+});
+ui.runButton.addEventListener("click", () => {
+  try {
+    loadTrace(runPlaneSweep(customSegments));
+    ui.drawingStatus.textContent = "Sweep ready. Click Next to process the first event.";
+  } catch (error) {
+    showDrawing(error.message);
+  }
+});
+
+drawGrid();
