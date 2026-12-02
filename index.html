@@ -42,8 +42,14 @@
         <button id="reset-button" type="button" disabled>Reset</button>
         <span id="step-count">Loading the example…</span>
       </div>
+      <div id="prediction-feedback" role="status"></div>
+      <div id="prediction" hidden>
+        <p><strong>What happens to the active list?</strong> <span id="prediction-text"></span></p>
+        <div id="prediction-choices" class="controls" role="group" aria-label="Pick the pairs to check"></div>
+        <p>Use the <strong>Active segments</strong> list to see the current order. Pick a pair to highlight its two segments in teal. Click <strong>Next</strong> to reveal the answer, with or without a guess.</p>
+      </div>
       <p class="plot-legend">Blue: active. Orange: current event segments. Green dot: reported intersection.
-        Dashed line: sweep position. Purple outline: neighbor check. Active order is shown after the current event.</p>
+        Dashed line: sweep position. Purple outline: actual neighbor check. Dashed teal outline: your guess. Active order is shown after the current event.</p>
     </div>
 
     <div>

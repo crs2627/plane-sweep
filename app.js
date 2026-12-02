@@ -11,6 +11,10 @@ const ui = {
   eventQueue: document.querySelector("#event-queue"),
   activeOrder: document.querySelector("#active-order"),
   explanation: document.querySelector("#explanation-text"),
+  prediction: document.querySelector("#prediction"),
+  predictionText: document.querySelector("#prediction-text"),
+  predictionChoices: document.querySelector("#prediction-choices"),
+  predictionFeedback: document.querySelector("#prediction-feedback"),
   neighborChecks: document.querySelector("#neighbor-checks"),
   neighborCheckButtons: document.querySelector("#neighbor-check-buttons"),
   crossingMath: document.querySelector("#crossing-math"),
@@ -32,6 +36,7 @@ const ui = {
 
 let trace = null;
 let stepIndex = 0;
+const predictedPairs = new Map();
 let labels = new Map();
 const customSegments = [];
 let firstEndpoint = null;
@@ -94,6 +99,7 @@ function drawSegments(records, snapshot) {
     group.append(
       svgElement("title", {}, `${segment.label}: (${segment.start}) to (${segment.end})`),
       svgElement("line", { x1, y1, x2, y2, class: "neighbor-highlight", "aria-hidden": "true" }),
+      svgElement("line", { x1, y1, x2, y2, class: "prediction-highlight", "aria-hidden": "true" }),
       svgElement("line", { x1, y1, x2, y2, stroke: color, "stroke-width": affected.has(segment.id) ? 3 : 2 }),
       svgElement("circle", { cx: x1, cy: y1, r: 3, fill: color }),
       svgElement("circle", { cx: x2, cy: y2, r: 3, fill: color }),
@@ -192,8 +198,69 @@ function renderNeighborChecks(actions = []) {
   if (buttons.length) selectCheck(0);
 }
 
+function pairLabel(pair) {
+  return pair.map(id => labels.get(id)).join(" / ");
+}
+
+function renderPrediction() {
+  predictedPairs.clear();
+  ui.predictionChoices.replaceChildren();
+  ui.predictionFeedback.textContent = "";
+  const next = trace?.snapshots[stepIndex + 1];
+  const checks = next?.actions.filter(action => action.type === "check") ?? [];
+  // A start at the top or bottom adds an obvious pair. An interior start,
+  // an end that closes a gap, or a swap with outside neighbors is worth a guess.
+  ui.prediction.hidden = checks.length === 0 ||
+    (next.event.type === "start" && checks.length < 2);
+  if (ui.prediction.hidden) {
+    ui.predictionText.textContent = "";
+    return;
+  }
+
+  const names = next.event.segment_ids.map(id => labels.get(id));
+  const [first, second] = names;
+  const count = checks.length === 1 ? "Pick one pair." : "Pick two pairs.";
+  const questions = {
+    start: `When ${first} joins the active list, which pairs will the sweep check?`,
+    end: `When ${first} leaves the active list, which pair will the sweep check?`,
+    intersection: `After ${first} and ${second} swap places, which ${checks.length === 1 ? "pair" : "pairs"} will the sweep check?`,
+  };
+  ui.predictionText.textContent = `${questions[next.event.type]} ${count}`;
+
+  const options = new Map(checks.map(({ segment_ids: pair }) => [pair.join(","), pair]));
+  const correctCount = options.size;
+  const ids = [...new Set([...checks.flatMap(check => check.segment_ids), ...next.event.segment_ids])]
+    .sort((a, b) => a - b);
+  // Include the actual checks and up to three other pairs involved in this event.
+  for (let i = 0; i < ids.length && options.size < correctCount + 3; i++) {
+    for (let j = i + 1; j < ids.length && options.size < correctCount + 3; j++) {
+      const pair = [ids[i], ids[j]];
+      options.set(pair.join(","), pair);
+    }
+  }
+  const choices = [...options.values()].sort(([a, b], [c, d]) => a - c || b - d);
+  for (const pair of choices) {
+    const key = pair.join(",");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = pairLabel(pair);
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => {
+      if (predictedPairs.has(key)) predictedPairs.delete(key);
+      else predictedPairs.set(key, pair);
+      button.setAttribute("aria-pressed", String(predictedPairs.has(key)));
+      const previewIds = new Set([...predictedPairs.values()].flat().map(id => `segment-${id}`));
+      for (const segment of ui.segments.children) {
+        segment.classList.toggle("predicted-neighbor", previewIds.has(segment.id));
+      }
+    });
+    ui.predictionChoices.append(button);
+  }
+}
+
 function renderSnapshot() {
   const snapshot = trace.snapshots[stepIndex];
+  renderPrediction();
   highlightPseudocode(snapshot.event?.type ?? "initial");
   drawSegments(trace.segments, snapshot);
   renderNeighborChecks(snapshot.actions);
@@ -266,8 +333,29 @@ ui.previousButton.addEventListener("click", () => {
 
 ui.nextButton.addEventListener("click", () => {
   if (trace && stepIndex < trace.snapshots.length - 1) {
+    const showAnswer = !ui.prediction.hidden;
+    const guess = new Map(predictedPairs);
     stepIndex++;
     renderSnapshot();
+    if (showAnswer) {
+      const { event, actions } = trace.snapshots[stepIndex];
+      const actual = actions.filter(action => action.type === "check").map(action => action.segment_ids);
+      const pairs = actual.map(pairLabel).join(" and ");
+      const correct = guess.size === actual.length && actual.every(pair => guess.has(pair.join(",")));
+      const names = event.segment_ids.map(id => labels.get(id));
+      let reason;
+      if (event.type === "start") {
+        const neighbors = actual.map(pair => labels.get(pair.find(id => id !== event.segment_ids[0])));
+        reason = `${names[0]} slipped between ${neighbors.join(" and ")}. Each is now next to ${names[0]}.`;
+      } else if (event.type === "end") {
+        reason = `Removing ${names[0]} closed the gap between ${actual[0].map(id => labels.get(id)).join(" and ")}.`;
+      } else {
+        reason = `${names.join(" and ")} swapped places. They stayed neighbors with each other, so the sweep only checked the new pairs on the outside.`;
+      }
+      const response = correct ? "You got it! " : guess.size
+        ? `You picked ${[...guess.values()].map(pairLabel).join(" and ")}. ` : "";
+      ui.predictionFeedback.textContent = `${response}The sweep checked ${pairs}. ${reason}`;
+    }
   }
 });
 
@@ -314,6 +402,7 @@ function drawMarkers() {
 
 function showDrawingWithoutPlayback(message) {
   trace = null;
+  renderPrediction();
   drawSegments(customSegments, { active_after: [] });
   renderNeighborChecks();
   ui.sweep.replaceChildren();

@@ -101,3 +101,20 @@ h2 {
   background: #ede4ff;
   border-color: #7c3aed;
 }
+
+.prediction-highlight {
+  display: none;
+  stroke: #007f83;
+  stroke-width: 7;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.predicted-neighbor .prediction-highlight {
+  display: inline;
+}
+
+#prediction-choices button[aria-pressed="true"] {
+  background: #d9f4f0;
+  border-color: #007f83;
+}
