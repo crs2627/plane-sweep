@@ -18,6 +18,7 @@ const ui = {
   mathSolution: document.querySelector("#math-solution"),
   mathDifference: document.querySelector("#math-difference"),
   mathOrder: document.querySelector("#math-order"),
+  previousButton: document.querySelector("#previous-button"),
   nextButton: document.querySelector("#next-button"),
   resetButton: document.querySelector("#reset-button"),
   stepCount: document.querySelector("#step-count"),
@@ -225,6 +226,7 @@ function renderSnapshot() {
   renderCrossingMath(snapshot);
   ui.stepCount.textContent = `Step ${stepIndex} of ${trace.snapshots.length - 1}`;
   ui.nextButton.disabled = stepIndex === trace.snapshots.length - 1;
+  ui.previousButton.disabled = stepIndex === 0;
   ui.resetButton.disabled = stepIndex === 0;
 }
 
@@ -254,6 +256,13 @@ function loadTrace(data) {
   stepIndex = 0;
   renderSnapshot();
 }
+
+ui.previousButton.addEventListener("click", () => {
+  if (trace && stepIndex > 0) {
+    stepIndex--;
+    renderSnapshot();
+  }
+});
 
 ui.nextButton.addEventListener("click", () => {
   if (trace && stepIndex < trace.snapshots.length - 1) {
@@ -314,6 +323,7 @@ function showDrawingWithoutPlayback(message) {
   renderList(ui.activeOrder, []);
   document.querySelector("#queue-empty").hidden = false;
   document.querySelector("#status-empty").hidden = false;
+  ui.previousButton.disabled = true;
   ui.nextButton.disabled = true;
   ui.resetButton.disabled = true;
   ui.stepCount.textContent = "";
