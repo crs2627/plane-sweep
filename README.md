@@ -6,7 +6,7 @@ I built this for CSCI 716 to show what changes as a sweep line moves across a se
 
 Open [index.html](index.html) in a browser. The four example segments are already on the grid when the page opens. There's nothing to install.
 
-Click **Run Sweep**, then **Next** to process one event at a time. The queue shows what's coming up, and the active list shows which segments currently meet the sweep line, from top to bottom. **Reset** takes you back to the beginning of the run.
+Click **Next** to process one event at a time. The queue shows what's coming up, and the active list shows which segments currently meet the sweep line, from top to bottom. **Reset** takes you back to the beginning of the run.
 
 Watch what happens with A and B. The sweep queues their crossing, then cancels it at step 3 when C comes between them. When C ends at step 5, A and B become neighbors again. At step 6, they cross at (5.5, 5.3) and swap places in the active list.
 
@@ -16,8 +16,9 @@ Click **Clear** to start with an empty grid, then click two grid points for each
 can have endpoints in the same column at different heights. Each segment still
 needs two different x-coordinates. When events share a column, the sweep
 handles crossings first, then ends, then starts. For a quick
-test, draw (1, 1) to (7, 7) and (2, 6) to (8, 0). Click **Run Sweep** and use
-**Next** to find the crossing at (4, 4). **Undo** removes the last endpoint
+test, draw (1, 1) to (7, 7) and (2, 6) to (8, 0). The sweep updates after each completed segment. Use
+**Next** to find the crossing at (4, 4). If a segment makes the drawing invalid,
+the page explains why and pauses playback until you fix it. **Undo** removes the last endpoint
 in progress or the last completed segment. **Clear** empties the drawing.
 
 ## How the code fits together

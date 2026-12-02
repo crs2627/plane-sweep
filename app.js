@@ -18,7 +18,6 @@ const ui = {
   drawingStatus: document.querySelector("#drawing-status"),
   grid: document.querySelector("#grid-layer"),
   drawing: document.querySelector("#drawing-layer"),
-  runButton: document.querySelector("#run-button"),
   undoButton: document.querySelector("#undo-button"),
   clearButton: document.querySelector("#clear-button"),
 };
@@ -160,7 +159,7 @@ function highlightPseudocode(kind) {
     if (block === kind) element.setAttribute("aria-current", "step");
     else element.removeAttribute("aria-current");
   }
-  document.querySelector("#pseudocode-status").textContent = descriptions[kind] ?? "Run the sweep to highlight an event.";
+  document.querySelector("#pseudocode-status").textContent = descriptions[kind] ?? "Complete a valid drawing to highlight an event.";
 }
 
 function loadTrace(data) {
@@ -222,7 +221,7 @@ function drawMarkers() {
   }
 }
 
-function showDrawing(message) {
+function showDrawingWithoutPlayback(message) {
   trace = null;
   drawSegments(customSegments, { active_after: [] });
   ui.sweep.replaceChildren();
@@ -235,19 +234,40 @@ function showDrawing(message) {
   ui.nextButton.disabled = true;
   ui.resetButton.disabled = true;
   ui.stepCount.textContent = "";
-  ui.explanation.textContent = "Draw segments and run the sweep to see each event.";
+  ui.explanation.textContent = message;
   highlightPseudocode(null);
-  ui.runButton.disabled = customSegments.length === 0 || firstEndpoint !== null;
+}
+
+function updateDrawingControls(message) {
   ui.undoButton.disabled = customSegments.length === 0 && firstEndpoint === null;
   ui.clearButton.disabled = ui.undoButton.disabled;
   ui.drawingStatus.textContent = message;
   drawMarkers();
 }
 
+function refreshSweep(message) {
+  updateDrawingControls(message);
+  if (customSegments.length === 0) {
+    showDrawingWithoutPlayback("Draw a segment to see the sweep events.");
+    return;
+  }
+
+  let nextTrace;
+  try {
+    nextTrace = runPlaneSweep(customSegments);
+  } catch (error) {
+    const feedback = `${error.message} Use Undo to remove the last segment.`;
+    showDrawingWithoutPlayback(feedback);
+    ui.drawingStatus.textContent = feedback;
+    return;
+  }
+  loadTrace(nextTrace);
+}
+
 function loadExample() {
   customSegments.splice(0, customSegments.length, ...exampleSegments);
   firstEndpoint = null;
-  showDrawing("Example loaded. Click Run Sweep or edit the drawing.");
+  refreshSweep("Example loaded. Click Next to step through it or edit the drawing.");
 }
 
 function placeEndpoint(point) {
@@ -265,14 +285,14 @@ function placeEndpoint(point) {
   }
   if (!firstEndpoint) {
     firstEndpoint = point;
-    showDrawing(`First endpoint at (${x}, ${y}). Choose the second endpoint.`);
+    updateDrawingControls(`First endpoint at (${x}, ${y}). Choose the second endpoint.`);
     return;
   }
   const id = customSegments.length;
   const label = id < 26 ? String.fromCharCode(65 + id) : `S${id + 1}`;
   customSegments.push({ id, label, start: firstEndpoint, end: point });
   firstEndpoint = null;
-  showDrawing(`Added ${label}. Draw another segment or run the sweep.`);
+  refreshSweep(`Added ${label}. Click Next to step through the sweep or draw another segment.`);
 }
 
 ui.scene.addEventListener("click", event => {
@@ -313,20 +333,12 @@ ui.exampleButton.addEventListener("click", loadExample);
 ui.undoButton.addEventListener("click", () => {
   if (firstEndpoint) firstEndpoint = null;
   else customSegments.pop();
-  showDrawing("Choose the first endpoint.");
+  refreshSweep("Choose the first endpoint.");
 });
 ui.clearButton.addEventListener("click", () => {
   customSegments.length = 0;
   firstEndpoint = null;
-  showDrawing("Choose the first endpoint.");
-});
-ui.runButton.addEventListener("click", () => {
-  try {
-    loadTrace(runPlaneSweep(customSegments));
-    ui.drawingStatus.textContent = "Sweep ready. Click Next to process the first event.";
-  } catch (error) {
-    showDrawing(error.message);
-  }
+  refreshSweep("Choose the first endpoint.");
 });
 
 drawAxes();
