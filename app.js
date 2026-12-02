@@ -11,6 +11,10 @@ const ui = {
   eventQueue: document.querySelector("#event-queue"),
   activeOrder: document.querySelector("#active-order"),
   explanation: document.querySelector("#explanation-text"),
+  crossingMath: document.querySelector("#crossing-math"),
+  mathEquations: document.querySelector("#math-equations"),
+  mathSolution: document.querySelector("#math-solution"),
+  mathOrder: document.querySelector("#math-order"),
   nextButton: document.querySelector("#next-button"),
   resetButton: document.querySelector("#reset-button"),
   stepCount: document.querySelector("#step-count"),
@@ -111,6 +115,39 @@ function renderList(element, items) {
   }
 }
 
+function renderCrossingMath(snapshot) {
+  const event = snapshot?.event;
+  ui.crossingMath.hidden = event?.type !== "intersection";
+  if (ui.crossingMath.hidden) {
+    ui.crossingMath.open = false;
+    return;
+  }
+
+  const lines = event.segment_ids.map(id => {
+    const { label, start: [x, y], end: [endX, endY] } =
+      trace.segments.find(segment => segment.id === id);
+    const dx = endX - x;
+    const dy = endY - y;
+    return { label, dx, dy, interceptNumerator: y * dx - dy * x };
+  });
+  renderList(ui.mathEquations, lines.map(({ label, dx, dy, interceptNumerator }) =>
+    `${label}: ${dx}y = ${dy}x ${interceptNumerator < 0 ? "−" : "+"} ${Math.abs(interceptNumerator)}`));
+
+  const [a, b] = lines;
+  const coefficient = a.dy * b.dx - b.dy * a.dx;
+  const constant = b.interceptNumerator * a.dx - a.interceptNumerator * b.dx;
+  const [x, y] = event.point;
+  ui.mathSolution.textContent =
+    `Set the two heights equal and clear the denominators. That gives ${coefficient}x = ${constant}, ` +
+    `so x = ${constant}/${coefficient}. Substituting into either line gives the crossing at (${x}, ${y}).`;
+
+  const pairOrder = order => order.filter(id => event.segment_ids.includes(id))
+    .map(id => labels.get(id)).join(" above ");
+  ui.mathOrder.textContent =
+    `Before the crossing: ${pairOrder(snapshot.active_before)}. After: ${pairOrder(snapshot.active_after)}. ` +
+    "The heights are equal at the crossing. The line with the larger slope moves upward relative to the other as x increases, so the two trade places.";
+}
+
 function renderSnapshot() {
   const snapshot = trace.snapshots[stepIndex];
   highlightPseudocode(snapshot.event?.type ?? "initial");
@@ -141,6 +178,7 @@ function renderSnapshot() {
   document.querySelector("#queue-empty").hidden = snapshot.pending_events.length > 0;
   document.querySelector("#status-empty").hidden = snapshot.active_after.length > 0;
   ui.explanation.textContent = snapshot.explanation;
+  renderCrossingMath(snapshot);
   ui.stepCount.textContent = `Step ${stepIndex} of ${trace.snapshots.length - 1}`;
   ui.nextButton.disabled = stepIndex === trace.snapshots.length - 1;
   ui.resetButton.disabled = stepIndex === 0;
@@ -235,6 +273,7 @@ function showDrawingWithoutPlayback(message) {
   ui.resetButton.disabled = true;
   ui.stepCount.textContent = "";
   ui.explanation.textContent = message;
+  renderCrossingMath(null);
   highlightPseudocode(null);
 }
 
