@@ -13,26 +13,23 @@
 
   <noscript><p>Open this page in a browser with JavaScript enabled to use the visualizer.</p></noscript>
 
-  <div class="controls" role="group" aria-label="Example mode">
-    <button id="example-button" type="button" aria-pressed="true">Built-in example</button>
-    <button id="custom-button" type="button" aria-pressed="false">Draw your own</button>
-  </div>
-  <div id="drawing-controls" hidden>
+  <div id="drawing-controls">
     <p id="drawing-help">Click two grid points to draw a segment. With the grid focused, use the arrow keys
       and press Enter to place an endpoint. Endpoints may share a column across different segments.</p>
-    <p>
+    <div class="controls" role="group" aria-label="Drawing controls">
       <button id="run-button" type="button" disabled>Run Sweep</button>
       <button id="undo-button" type="button" disabled>Undo</button>
       <button id="clear-button" type="button" disabled>Clear</button>
-    </p>
+      <button id="example-button" type="button">Load Example</button>
+    </div>
     <p id="drawing-status" role="status"></p>
   </div>
 
   <div class="workspace">
     <div class="plot">
-      <svg id="scene" width="580" height="520" viewBox="0 0 580 520" role="img" aria-labelledby="scene-title">
+      <svg id="scene" width="580" height="520" viewBox="0 0 580 520" role="group" tabindex="0" aria-labelledby="scene-title" aria-describedby="drawing-help">
         <title id="scene-title">Line segments and sweep line</title>
-        <g id="grid-layer" aria-hidden="true" hidden></g>
+        <g id="grid-layer" aria-hidden="true"></g>
         <g id="axes-layer"></g>
         <g id="segments-layer"></g>
         <g id="sweep-layer"></g>

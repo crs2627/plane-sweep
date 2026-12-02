@@ -23,6 +23,8 @@ body {
   max-width: 100%;
   height: auto;
   border: 1px solid #9aa5b1;
+  cursor: crosshair;
+  user-select: none;
 }
 
 h2 {
@@ -43,24 +45,9 @@ h2 {
   font-weight: bold;
 }
 
-#grid-layer[hidden] {
-  display: none;
-}
-
 #grid-layer line {
   stroke: #dbe2ea;
 }
-
-#scene.drawing-mode {
-  cursor: crosshair;
-  user-select: none;
-}
-
-button[aria-pressed="true"] {
-  font-weight: bold;
-  border-color: #1455b5;
-}
-
 
 .controls {
   display: flex;
@@ -70,8 +57,7 @@ button[aria-pressed="true"] {
   margin: 12px 0;
 }
 
-.controls button,
-#drawing-controls button {
+.controls button {
   font: inherit;
 }
 

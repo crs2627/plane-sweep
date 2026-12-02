@@ -4,15 +4,15 @@ I built this for CSCI 716 to show what changes as a sweep line moves across a se
 
 ## Try the example
 
-Open [index.html](index.html) in a browser. The four-segment example runs in JavaScript when the page opens. There's nothing to install.
+Open [index.html](index.html) in a browser. The four example segments are already on the grid when the page opens. There's nothing to install.
 
-Click **Next** to process one event at a time. The queue shows what's coming up, and the active list shows which segments currently meet the sweep line, from top to bottom. **Reset** takes you back to the beginning of the run.
+Click **Run Sweep**, then **Next** to process one event at a time. The queue shows what's coming up, and the active list shows which segments currently meet the sweep line, from top to bottom. **Reset** takes you back to the beginning of the run.
 
 Watch what happens with A and B. The sweep queues their crossing, then cancels it at step 3 when C comes between them. When C ends at step 5, A and B become neighbors again. At step 6, they cross at (5.5, 5.3) and swap places in the active list.
 
 ## Draw your own segments
 
-Choose **Draw your own** and click two grid points for each segment. Different segments
+Click **Clear** to start with an empty grid, then click two grid points for each segment. **Load Example** restores the four original segments. Different segments
 can have endpoints in the same column at different heights. Each segment still
 needs two different x-coordinates. When events share a column, the sweep
 handles crossings first, then ends, then starts. For a quick
