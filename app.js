@@ -85,14 +85,65 @@ function drawAxes() {
   }
 }
 
+function segmentDistance(x, y, { x1, y1, x2, y2 }) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const projection = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy);
+  const t = Math.max(0, Math.min(1, projection));
+  return Math.hypot(x - x1 - t * dx, y - y1 - t * dy);
+}
+
+function placeSegmentLabel(segment, lines, placed) {
+  const { x1, y1, x2, y2, label } = segment;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const length = Math.hypot(dx, dy);
+  const halfWidth = 5 * label.length + 3;
+  const halfHeight = 10;
+  const clearance = Math.hypot(halfWidth, halfHeight) + 3;
+  let best;
+
+  for (const offset of [clearance, clearance + 10, clearance + 20]) {
+    for (const t of [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9]) {
+      const anchorX = x1 + t * dx;
+      const anchorY = y1 + t * dy;
+      for (const side of [1, -1]) {
+        const x = anchorX + side * offset * dy / length;
+        const y = anchorY - side * offset * dx / length;
+        if (x - halfWidth < plot.left || x + halfWidth > plot.left + plot.maxX * plot.scale
+            || y - halfHeight < plot.bottom - plot.maxY * plot.scale || y + halfHeight > plot.bottom) continue;
+
+        const overlaps = placed.filter(other =>
+          Math.abs(x - other.x) < halfWidth + other.halfWidth
+          && Math.abs(y - other.y) < 2 * halfHeight).length;
+        const nearLines = lines.filter(line => line !== segment && (
+          segmentDistance(x, y, line) < clearance
+          || segmentDistance(anchorX, anchorY, line) < 5
+          || segmentDistance((x + anchorX) / 2, (y + anchorY) / 2, line) < 5
+        )).length;
+        const score = overlaps * (lines.length + 1) + nearLines;
+        const position = { x, y, anchorX, anchorY, halfWidth, score };
+        if (score === 0) return position;
+        if (!best || score < best.score) best = position;
+      }
+    }
+  }
+  return best ?? { x: (x1 + x2) / 2, y: (y1 + y2) / 2, halfWidth };
+}
+
 function drawSegments(records, snapshot) {
   const active = new Set(snapshot.active_after);
   const affected = new Set(snapshot.event?.segment_ids ?? []);
   ui.segments.replaceChildren();
   ui.labels.replaceChildren();
-  for (const segment of records) {
+  const lines = records.map(segment => {
     const [x1, y1] = toScreen(segment.start);
     const [x2, y2] = toScreen(segment.end);
+    return { ...segment, x1, y1, x2, y2 };
+  });
+  const placed = [];
+  for (const segment of lines) {
+    const { x1, y1, x2, y2 } = segment;
     const color = affected.has(segment.id) ? "#b45309"
       : active.has(segment.id) ? "#1455b5" : "#777";
     const group = svgElement("g", { id: `segment-${segment.id}` });
@@ -105,9 +156,18 @@ function drawSegments(records, snapshot) {
       svgElement("circle", { cx: x2, cy: y2, r: 3, fill: color }),
     );
     ui.segments.append(group);
+    const position = placeSegmentLabel(segment, lines, placed);
+    placed.push(position);
+    if (position.anchorX !== undefined) {
+      ui.labels.append(svgElement("line", {
+        x1: position.anchorX, y1: position.anchorY, x2: position.x, y2: position.y,
+        stroke: color, "stroke-width": 1.2, "stroke-dasharray": "2 2",
+        "pointer-events": "none", "aria-hidden": "true",
+      }));
+    }
     ui.labels.append(svgElement("text", {
-      x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 12,
-      "text-anchor": "middle",
+      x: position.x, y: position.y, "text-anchor": "middle",
+      "dominant-baseline": "central", class: "segment-label",
     }, segment.label));
   }
 }

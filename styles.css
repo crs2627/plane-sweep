@@ -105,6 +105,14 @@ h2 {
   user-select: none;
 }
 
+.segment-label {
+  paint-order: stroke;
+  stroke: #f8fbff;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
 #pseudocode {
   overflow-x: auto;
   padding: 14px;
