@@ -8,6 +8,7 @@ const ui = {
   intersections: document.querySelector("#intersections-layer"),
   labels: document.querySelector("#labels-layer"),
   currentEvent: document.querySelector("#current-event"),
+  intersectionCount: document.querySelector("#intersection-count"),
   eventQueue: document.querySelector("#event-queue"),
   activeOrder: document.querySelector("#active-order"),
   explanation: document.querySelector("#explanation-text"),
@@ -345,6 +346,7 @@ function renderSnapshot() {
     }));
   }
   ui.currentEvent.textContent = snapshot.event ? eventText(snapshot.event) : "None";
+  ui.intersectionCount.textContent = String(snapshot.intersections.length);
   renderList(ui.eventQueue, snapshot.pending_events.map(eventText));
   renderList(ui.activeOrder, snapshot.active_after.map(id => labels.get(id)));
   document.querySelector("#queue-empty").hidden = snapshot.pending_events.length > 0;
@@ -472,6 +474,7 @@ function showDrawingWithoutPlayback(message) {
   ui.sweep.replaceChildren();
   ui.intersections.replaceChildren();
   ui.currentEvent.textContent = "None";
+  ui.intersectionCount.textContent = "0";
   renderList(ui.eventQueue, []);
   renderList(ui.activeOrder, []);
   document.querySelector("#queue-empty").hidden = false;
