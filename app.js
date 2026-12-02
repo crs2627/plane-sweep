@@ -19,6 +19,7 @@ const ui = {
   neighborChecks: document.querySelector("#neighbor-checks"),
   neighborCheckButtons: document.querySelector("#neighbor-check-buttons"),
   crossingMath: document.querySelector("#crossing-math"),
+  mathIntro: document.querySelector("#math-intro"),
   mathEquations: document.querySelector("#math-equations"),
   mathSolution: document.querySelector("#math-solution"),
   mathDifference: document.querySelector("#math-difference"),
@@ -175,6 +176,7 @@ function drawSegments(records, snapshot) {
 
 function eventText(event) {
   const names = event.segment_ids.map(id => labels.get(id)).join("/");
+  if (event.type === "vertical") return `vertical: ${names} at x = ${event.point[0]}`;
   return `${event.type}: ${names} at ${formatSweepPoint(event.point)}`;
 }
 
@@ -189,12 +191,36 @@ function renderList(element, items) {
 
 function renderCrossingMath(snapshot) {
   const event = snapshot?.event;
-  ui.crossingMath.hidden = event?.type !== "intersection";
+  ui.crossingMath.hidden = event?.type !== "intersection" && event?.type !== "vertical";
   if (ui.crossingMath.hidden) {
     ui.crossingMath.open = false;
     return;
   }
 
+  if (event.type === "vertical") {
+    const [id] = event.segment_ids;
+    const { label, start: [x, bottom], end: [, top] } =
+      trace.segments.find(segment => segment.id === id);
+    ui.mathIntro.textContent = `${label} lies on x = ${x}, from y = ${bottom} to y = ${top}. ` +
+      `The sweep searches the active order for heights in this range. Substituting x = ${x} into a segment’s equation gives its height.`;
+    const reports = snapshot.actions.filter(action => action.type === "report");
+    renderList(ui.mathEquations, reports.map(({ segment_ids: [, otherId], point }) => {
+      const { label: otherLabel, start: [leftX, leftY], end: [rightX, rightY] } =
+        trace.segments.find(segment => segment.id === otherId);
+      const dx = rightX - leftX;
+      const dy = rightY - leftY;
+      const numerator = leftY * dx + dy * (x - leftX);
+      const value = numerator % dx === 0 ? numerator / dx : `${numerator}/${dx}`;
+      const rounded = point.some(coordinate => Number(coordinate.toFixed(2)) !== coordinate);
+      return `${otherLabel}: y = ${leftY} + (${dy}/${dx})(${x} − ${leftX}) = ${value}. Crossing at ${formatSweepPoint(point)}${rounded ? " (rounded)" : ""}.`;
+    }));
+    ui.mathSolution.textContent = reports.length ? "" : "No active segment crosses within this y-range.";
+    ui.mathDifference.textContent = "";
+    ui.mathOrder.textContent = "The sweep reports these points without changing the active order.";
+    return;
+  }
+
+  ui.mathIntro.textContent = "Find each line’s slope from its endpoints, then use either endpoint to write its equation.";
   const lines = event.segment_ids.map(id => {
     const { label, start: [x, y], end: [endX, endY] } =
       trace.segments.find(segment => segment.id === id);
@@ -366,6 +392,7 @@ function highlightPseudocode(kind, actions = []) {
     start: "Start event",
     end: "End event",
     intersection: "Crossing event",
+    vertical: "Vertical segment",
   };
   for (const block of Object.keys(descriptions)) {
     const element = document.querySelector(`#code-${block}`);
@@ -374,8 +401,17 @@ function highlightPseudocode(kind, actions = []) {
     else element.removeAttribute("aria-current");
   }
   const actionTypes = new Set(actions.map(action => action.type));
-  for (const action of ["cancel", "check", "schedule"]) {
-    document.querySelector(`#code-${action}`).classList.toggle("current-code", actionTypes.has(action));
+  const actionLines = {
+    "active-order": ["insert", "remove", "swap"].some(action => actionTypes.has(action)),
+    verify: kind === "intersection",
+    "crossing-report": kind === "intersection" && actionTypes.has("report"),
+    "vertical-report": kind === "vertical" && actionTypes.has("report"),
+  };
+  for (const action of ["insert", "remove", "swap", "cancel", "check", "schedule", "range"]) {
+    actionLines[action] = actionTypes.has(action);
+  }
+  for (const [line, highlighted] of Object.entries(actionLines)) {
+    document.querySelector(`#code-${line}`).classList.toggle("current-code", highlighted);
   }
   document.querySelector("#pseudocode-status").textContent = descriptions[kind] ?? "Complete a valid drawing to highlight an event.";
 }
@@ -523,8 +559,8 @@ function loadExample() {
 
 function placeEndpoint(point) {
   const [x, y] = point;
-  if (firstEndpoint?.[0] === x) {
-    ui.drawingStatus.textContent = "Choose a different x-coordinate for the second endpoint.";
+  if (firstEndpoint?.[0] === x && firstEndpoint[1] === y) {
+    ui.drawingStatus.textContent = "Choose a different grid point for the second endpoint.";
     drawMarkers();
     return;
   }

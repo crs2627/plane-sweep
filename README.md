@@ -13,9 +13,11 @@ Watch what happens with A and B. The sweep queues their crossing, then cancels i
 ## Draw your own segments
 
 Click **Clear** to start with an empty grid, then click two grid points for each segment. **Load Example** restores the four original segments. Different segments
-can have endpoints in the same column at different heights. Each segment still
-needs two different x-coordinates. When events share a column, the sweep
-handles crossings first, then ends, then starts. For a quick
+can have endpoints in the same column at different heights. Two points in
+the same column draw a vertical segment. When events share a column, the
+sweep handles crossings between nonvertical segments first, then vertical
+segments, ends, and starts. A vertical event reports all crossings along
+that segment without changing the active order. For a quick
 test, draw (1, 1) to (7, 7) and (2, 6) to (8, 0). The sweep updates after each completed segment. Use
 **Next** to find the crossing at (4, 4). If a segment makes the drawing invalid,
 the page explains why and pauses playback until you fix it. **Undo** removes the last endpoint

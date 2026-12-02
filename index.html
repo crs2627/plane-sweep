@@ -25,7 +25,7 @@
     <details class="drawing-rules">
       <summary>Drawing rules</summary>
       <ul>
-        <li>Pick endpoints in different columns. Vertical segments aren’t supported.</li>
+        <li>Pick two distinct endpoints for each segment.</li>
         <li>Segments can cross, but they can’t overlap or touch at an endpoint.</li>
         <li>Only two segments can cross at the same point.</li>
       </ul>
@@ -57,7 +57,7 @@
         <p>Click <strong>Next</strong> to see the answer. You can skip the guess.</p>
       </div>
       <p class="plot-legend">Blue: active. Orange: current event segments. Green dot: reported intersection.
-        Dashed line: sweep position. Purple outline: actual neighbor check. Dashed teal outline: your guess. Active order is shown after the current event.</p>
+        Dashed line: sweep position. Purple outline: actual neighbor check. Dashed teal outline: your guess. The active list shows the nonvertical segments in order after the current event.</p>
     </div>
 
     <aside class="lab-panel sweep-sidebar" aria-label="Sweep state">
@@ -85,14 +85,11 @@
         </div>
         <details id="crossing-math" hidden>
           <summary>Show the math</summary>
-          <p>Use the endpoints to find each line's slope. Divide the change in y by
-            the change in x, then use either endpoint to write the equation.</p>
+          <p id="math-intro"></p>
           <ul id="math-equations"></ul>
           <p id="math-solution"></p>
           <p id="math-difference"></p>
           <p id="math-order"></p>
-          <p>At the crossing, the two segments have the same height. After
-            the swap, the active list shows their order just to the right.</p>
         </details>
       </section>
     </aside>
@@ -101,30 +98,35 @@
   <section class="lab-panel pseudocode-panel" aria-labelledby="pseudocode-title">
     <h2 id="pseudocode-title">Pseudocode</h2>
     <p id="pseudocode-status" aria-live="polite">No event selected.</p>
-    <pre id="pseudocode"><code><span id="code-initial">Q = all start and end events, ordered by x
-At a shared x, process crossings, then ends, then starts
+    <pre id="pseudocode"><code><span id="code-initial">Q = endpoint events for nonvertical segments and one event per vertical segment
+Order Q by x. At a shared x, process crossings, vertical segments, ends, then starts
 Process each group from top to bottom
 T = empty active order</span>
 while Q is not empty:
     e = remove the next event from Q
-<span id="code-start">    if e is a start:
-        insert its segment into T</span>
-<span id="code-end">    if e is an end:
-        remove its segment from T</span>
-<span id="code-intersection">    if e is a crossing:
-        verify the pair is still scheduled, active, and adjacent
-        if valid, report the crossing and swap the pair in T</span>
-<span id="code-cancel">    cancel crossings for pairs that are no longer neighbors</span>
-<span id="code-check">    check newly adjacent pairs</span>
-<span id="code-schedule">    queue their crossings ahead of the sweep, once per pair</span>
+<span id="code-start">    if e is a start:</span>
+<span id="code-insert">        insert its segment into T</span>
+<span id="code-end">    if e is an end:</span>
+<span id="code-remove">        remove its segment from T</span>
+<span id="code-intersection">    if e is a crossing between nonvertical segments:</span>
+<span id="code-verify">        verify the segments are active and adjacent</span>
+<span id="code-swap">        swap the pair in T</span>
+<span id="code-crossing-report">        report the crossing</span>
+<span id="code-active-order">    if e changes the active order:</span>
+<span id="code-cancel">        cancel crossings for pairs that are no longer neighbors</span>
+<span id="code-check">        check newly adjacent pairs</span>
+<span id="code-schedule">        queue their crossings ahead of the sweep, once per pair</span>
+<span id="code-vertical">    if e is a vertical segment:</span>
+<span id="code-range">        binary-search the active order for the top of the y-range</span>
+<span id="code-vertical-report">        report any crossings strictly within the vertical segment's y-range</span>
     record the resulting state for visualization</code></pre>
   </section>
 
   <section class="writeup" aria-labelledby="background-title">
     <h2 id="background-title">Finding segment crossings</h2>
     <p>The plane sweep algorithm finds intersections among a set of line
-      segments in the plane. The demo assumes that each segment is nonvertical,
-      all crossings lie in the interior of both segments, no three segments
+      segments in the plane. The demo assumes that all crossings lie in the
+      interior of both segments, no three segments
       meet at a point, and no segments overlap.</p>
 
     <h2>Why use a sweep line?</h2>
@@ -132,13 +134,14 @@ while Q is not empty:
       <var>n</var>(<var>n</var> − 1)/2 intersection tests. For 100 segments,
       that is 4,950 tests, even if there are no crossings.</p>
     <p>The sweep moves a vertical line from left to right and maintains a
-      top-to-bottom list of the segments it intersects. These are the active
-      segments. Two segments must be adjacent in this list just before they
+      top-to-bottom list of the nonvertical segments it intersects. These are
+      the active segments. Two active segments must be adjacent just before they
       cross. Whenever a pair becomes adjacent, the algorithm checks for a
       crossing to the right of the sweep line and adds it to the event queue
       if one exists.</p>
-    <p>The event queue initially contains all segment endpoints. Crossings are
-      added as the sweep discovers them. The sweep advances to the x-coordinate
+    <p>The event queue initially contains the endpoints of each nonvertical
+      segment and one event per vertical segment. Crossings between nonvertical
+      segments are added as the sweep discovers them. The sweep advances to the x-coordinate
       of the next event. Between events, both the set of active segments and
       their order remain fixed.</p>
 
@@ -149,25 +152,31 @@ while Q is not empty:
     <ul>
       <li><strong>Start.</strong> Add the segment to the active list and check its new neighbors.</li>
       <li><strong>End.</strong> Remove the segment and check the two segments on either side of the gap.</li>
-      <li><strong>Crossing.</strong> Report the point, swap the two segments, and check their new neighbors.</li>
+      <li><strong>Crossing.</strong> Report the point, swap the two active segments, and check their new neighbors.</li>
+      <li><strong>Vertical segment.</strong> Check where the active segments meet this
+        column and report the points within the vertical segment’s y-range.</li>
     </ul>
     <p>For example, if the order changes from U, A, B, V to U, B, A, V,
       check U–B and A–V. A and B are still neighbors and their crossing
       has just been reported.</p>
 
     <h2>Why checking neighbors works</h2>
-    <p>Consider a disk centered at a crossing and small enough to contain
-      portions of only the two crossing segments. Just to the left of the
+    <p>Consider a disk centered at a crossing between two nonvertical segments
+      and small enough to contain portions of only the two crossing segments. Just to the left of the
       crossing, the sweep line intersects both segments inside the disk.
       The vertical interval between those two points lies inside the disk,
       so no third segment can lie between them in the active list.</p>
-    <p>Suppose the sweep misses a crossing, and consider the first crossing
-      it misses in event order. The two segments must be adjacent immediately
+    <p>Suppose the sweep misses a crossing between nonvertical segments, and
+      consider the first such crossing in event order. The two segments must be adjacent immediately
       before they cross. Since all earlier events were processed correctly,
       the sweep checked this pair when it last became adjacent and queued
       the crossing. The segments remained adjacent from that event until the
       crossing, so the crossing would still be in the queue when the sweep
       reached it.</p>
+
+    <p>A vertical segment spans a range of heights at one x-coordinate. The
+      demo checks that range in a single event. The vertical segment has no
+      position in the active order to either side of the sweep.</p>
 
     <h2>Tracing the A–B crossing</h2>
     <p>At step 2, A and B become neighbors and their crossing appears in the
@@ -181,14 +190,18 @@ while Q is not empty:
       The swap updates the active order and determines which neighboring
       pairs to check next. Open <strong>Show the math</strong> to calculate
       the crossing by equating the segments’ y-coordinates.</p>
+    <p>To see a vertical event, reload the example and draw a segment from
+      (5, 2) to (5, 9). At x = 5, A has height 5 and B has height 5.6.
+      Both heights are inside the vertical segment’s range, so the sweep
+      reports both points in one step. A and B swap later, at their own crossing.</p>
 
     <details>
       <summary>Calculating a segment intersection</summary>
-      <p>Call the left endpoints <var>P</var> and <var>Q</var>. Let <var>r</var>
-        and <var>s</var> be the vectors from the left endpoints to the right
+      <p>Call the starting endpoints <var>P</var> and <var>Q</var>. Let <var>r</var>
+        and <var>s</var> be the vectors from the starting endpoints to the other
         endpoints. A point along the first segment is <code>P + tr</code>.
-        The values <code>t = 0</code> and <code>t = 1</code> give the left
-        and right endpoints, respectively. The second segment is
+        The values <code>t = 0</code> and <code>t = 1</code> give the two
+        endpoints. The second segment is
         parameterized by <code>Q + us</code>.</p>
       <p>At an intersection, <code>P + tr = Q + us</code>, so
         <code>tr − us = Q − P</code>. The 2D cross product is
@@ -255,7 +268,7 @@ while Q is not empty:
     </details>
 
     <h2>Running time</h2>
-    <p>With <var>n</var> segments and <var>k</var> crossings, there are
+    <p>For <var>n</var> nonvertical segments and <var>k</var> crossings, there are
       2<var>n</var> endpoints and <var>k</var> crossings to process. Each
       event changes only a few neighbor relationships. A balanced search
       tree can maintain the active order, and a priority queue can keep
@@ -265,11 +278,26 @@ while Q is not empty:
       If nearly every pair crosses, the output itself can grow on the
       order of <var>n</var><sup>2</sup>.</p>
 
+    <p>A vertical segment can be handled with a range query on the active
+      order. An ordered search structure can locate the start of the range
+      in O(log <var>n</var>) time and report its <var>r</var> crossings in
+      O(<var>r</var>) additional time.</p>
+
     <details>
       <summary>Implementation choices in this demo</summary>
-      <p>At a shared x-coordinate, the demo processes crossings first,
-        then ends, then starts. Within each group it goes from top to bottom.
-        The sweep line stays in the same column through those steps.</p>
+      <p>At a shared x-coordinate, the demo processes crossings between
+        nonvertical segments first, then vertical segments, ends, and starts.
+        Within each group it goes from top to bottom, using the upper endpoint
+        for vertical segments. During setup, the demo sorts starting
+        endpoints by height in each column containing a vertical segment.
+        A binary search checks whether any of those endpoints fall in the
+        vertical segment’s y-range.</p>
+      <p>To find crossings at a vertical event, the demo binary-searches its
+        active array for the first segment at or below the upper endpoint.
+        It visits segments in order until their heights fall below the lower
+        endpoint. After setup, the crossing search and endpoint checks take
+        O(log <var>n</var> + <var>r</var>) time before the demo saves the
+        playback snapshot.</p>
       <p>The event queue stores coordinates as fractions with integer
         numerators and positive denominators. To decide whether 1/3 or 2/5
         comes first, it compares 1 × 5 with 2 × 3. JavaScript's
@@ -295,6 +323,7 @@ while Q is not empty:
       <li><a href="https://courses.csail.mit.edu/6.854/19/Scribe/s27-sweepline/s27-sweepline.html">Aidan Downes, notes for David Karger's MIT 6.854 lecture: Sweep Line Algorithms</a>, segment-intersection section.</li>
       <li><a href="https://jeffe.cs.illinois.edu/teaching/compgeom/2021/refs/Mount.pdf">David M. Mount, CMSC 754: Computational Geometry</a>, Spring 2020, line-segment intersection discussion.</li>
       <li><a href="https://www.cs.tulane.edu/~carola/teaching/cs6463/fall10/slides/sweepline.pdf">Carola Wenk, Plane Sweep Algorithms and Segment Intersection</a>, September 1, 2010.</li>
+      <li><a href="https://algs4.cs.princeton.edu/lectures/keynote/99GeometricSearch.pdf#page=12">Robert Sedgewick and Kevin Wayne, Geometric Search</a>, y-range searches for orthogonal segment intersections.</li>
     </ul>
   </section>
 </body>

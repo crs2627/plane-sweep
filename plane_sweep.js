@@ -11,6 +11,24 @@ function formatSweepPoint(point) {
   return `(${point.map(value => Number(value.toFixed(2))).join(", ")})`;
 }
 
+// The sign compares a nonvertical segment's height at x with y
+function heightDifference(segment, x, y) {
+  const [dx, dy] = segment.direction;
+  const [leftX, leftY] = segment.left;
+  return (leftY - y) * dx + (x - leftX) * dy;
+}
+
+function firstMatchingIndex(items, matches) {
+  let low = 0;
+  let high = items.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (matches(items[middle])) high = middle;
+    else low = middle + 1;
+  }
+  return low;
+}
+
 function segmentCrossing(a, b) {
   const [ax, ay] = a.left;
   const [bx, by] = b.left;
@@ -23,7 +41,8 @@ function segmentCrossing(a, b) {
   let u = dx * ary - dy * arx;
 
   if (denominator === 0n) {
-    if (u === 0n && a.left[0] <= b.right[0] && b.left[0] <= a.right[0]) {
+    const axis = arx === 0n ? 1 : 0;
+    if (u === 0n && a.left[axis] <= b.right[axis] && b.left[axis] <= a.right[axis]) {
       throw new Error(`Redraw ${a.label} or ${b.label} so they do not overlap or touch.`);
     }
     return null;
@@ -50,6 +69,8 @@ function runPlaneSweep(segments) {
   const endpoints = new Set();
   const ids = new Set();
   const labels = new Map();
+  const verticalColumns = new Map();
+  const startsByColumn = new Map();
 
   const records = segments.map(({ id, label, start, end }) => {
     if (!Number.isSafeInteger(id) || ids.has(id)) {
@@ -62,10 +83,11 @@ function runPlaneSweep(segments) {
         throw new Error("Place segment endpoints on integer grid points.");
       }
     }
-    if (start[0] === end[0]) {
-      throw new Error(`Give ${label} two endpoints with different x-coordinates.`);
+    if (start[0] === end[0] && start[1] === end[1]) {
+      throw new Error(`Give ${label} two distinct endpoints.`);
     }
-    const [left, right] = start[0] < end[0] ? [start, end] : [end, start];
+    const forward = start[0] === end[0] ? start[1] < end[1] : start[0] < end[0];
+    const [left, right] = forward ? [start, end] : [end, start];
     for (const point of [left, right]) {
       const key = point.join(",");
       if (endpoints.has(key)) {
@@ -83,14 +105,29 @@ function runPlaneSweep(segments) {
       id: record.id, label: record.label, left, right,
       direction: [right[0] - left[0], right[1] - left[1]],
     };
+    const columns = segment.direction[0] === 0n ? verticalColumns : startsByColumn;
+    if (!columns.has(left[0])) columns.set(left[0], []);
+    columns.get(left[0]).push(segment);
+    if (segment.direction[0] === 0n) {
+      queue.push({ type: "vertical", point: right, segments: [segment] });
+      continue;
+    }
     queue.push(
       { type: "start", point: left, segments: [segment] },
       { type: "end", point: right, segments: [segment] },
     );
   }
 
-  // Swap crossing neighbors before changing which segments are active at x.
-  const eventPriority = { intersection: 0, end: 1, start: 2 };
+  for (const [x, column] of verticalColumns) {
+    startsByColumn.get(x)?.sort((a, b) => a.left[1] > b.left[1] ? -1 : 1);
+    column.sort((a, b) => a.left[1] < b.left[1] ? -1 : 1);
+    for (let i = 1; i < column.length; i++) {
+      segmentCrossing(column[i - 1], column[i]);
+    }
+  }
+
+  // Check verticals before removing ending segments so endpoint contacts can be rejected
+  const eventPriority = { intersection: 0, vertical: 1, end: 2, start: 3 };
   const sortQueue = () => queue.sort((a, b) => {
     const order = compareSweepX(a.point, b.point) ||
       eventPriority[a.type] - eventPriority[b.type];
@@ -123,7 +160,7 @@ function runPlaneSweep(segments) {
   }
 
   sortQueue();
-  snapshot(null, [], [], "Queue all segment endpoints. No segments are active yet.");
+  snapshot(null, [], [], "Queue the segment events. No segments are active yet.");
 
   while (queue.length) {
     const event = queue.shift();
@@ -187,13 +224,38 @@ function runPlaneSweep(segments) {
         `Schedule the crossing of ${pair} at ${formatSweepPoint(coordinates)}.`);
     }
 
-    if (event.type === "start") {
+    if (event.type === "vertical") {
+      const [x, bottom] = a.left;
+      const top = a.right[1];
+      const starting = startsByColumn.get(x) ?? [];
+      // Starting segments are absent from the active order, but can touch this vertical
+      const firstStart = firstMatchingIndex(starting, segment => segment.left[1] <= top);
+      const contact = starting[firstStart];
+      if (contact && contact.left[1] >= bottom) segmentCrossing(a, contact);
+
+      let previousCrossing;
+      record("range", { segment_ids: [a.id] },
+        `Search the active order for segments between y = ${bottom} and y = ${top} at x = ${x}.`);
+      // Include both bounds so contacts with the vertical's endpoints are rejected
+      const firstActive = firstMatchingIndex(active, segment => heightDifference(segment, x, top) <= 0n);
+      for (let index = firstActive; index < active.length; index++) {
+        const segment = active[index];
+        if (heightDifference(segment, x, bottom) < 0n) break;
+        const crossing = segmentCrossing(a, segment);
+        if (!crossing) continue;
+        if (previousCrossing && previousCrossing[1] * crossing[2] === crossing[1] * previousCrossing[2]) {
+          throw new Error("Redraw the segments so no more than two meet at a point.");
+        }
+        previousCrossing = crossing;
+        const point = sweepPoint(crossing);
+        result.push(point);
+        record("report", { segment_ids: [a.id, segment.id], point },
+          `Report the crossing of ${a.label}/${segment.label} at ${formatSweepPoint(point)}.`);
+      }
+      sentences.push(previousCrossing ? "The active order stays the same." : "No crossings. The active order stays the same.");
+    } else if (event.type === "start") {
       const [x, y] = event.point;
-      const below = active.findIndex(segment => {
-        const [dx, dy] = segment.direction;
-        const [leftX, leftY] = segment.left;
-        return (y - leftY) * dx > (x - leftX) * dy;
-      });
+      const below = active.findIndex(segment => heightDifference(segment, x, y) < 0n);
       const index = below < 0 ? active.length : below;
       active.splice(index, 0, a);
       record("insert", { segment_ids: [a.id] }, `Insert ${a.label} into the active order.`);
