@@ -42,7 +42,7 @@
         <span id="step-count">Loading the example…</span>
       </div>
       <p class="plot-legend">Blue: active. Orange: current event segments. Green dot: reported intersection.
-        Dashed line: sweep position. Active order is shown after the current event.</p>
+        Dashed line: sweep position. Purple outline: neighbor check. Active order is shown after the current event.</p>
     </div>
 
     <div>
@@ -61,6 +61,10 @@
 
   <h2>Explanation</h2>
   <p id="explanation-text" aria-live="polite">No data loaded.</p>
+  <div id="neighbor-checks" hidden>
+    <strong>Neighbor checks</strong>
+    <div id="neighbor-check-buttons" class="controls" role="group" aria-label="Choose a neighbor check"></div>
+  </div>
   <details id="crossing-math" hidden>
     <summary>Show the math</summary>
     <p>Use the endpoints to find each line's slope. Divide the change in y by

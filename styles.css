@@ -84,3 +84,20 @@ h2 {
   max-width: 100%;
   height: auto;
 }
+
+.neighbor-highlight {
+  display: none;
+  stroke: #7c3aed;
+  stroke-width: 8;
+  stroke-opacity: 0.55;
+  stroke-linecap: round;
+}
+
+.checked-neighbor .neighbor-highlight {
+  display: inline;
+}
+
+#neighbor-check-buttons button[aria-pressed="true"] {
+  background: #ede4ff;
+  border-color: #7c3aed;
+}

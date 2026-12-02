@@ -11,6 +11,8 @@ const ui = {
   eventQueue: document.querySelector("#event-queue"),
   activeOrder: document.querySelector("#active-order"),
   explanation: document.querySelector("#explanation-text"),
+  neighborChecks: document.querySelector("#neighbor-checks"),
+  neighborCheckButtons: document.querySelector("#neighbor-check-buttons"),
   crossingMath: document.querySelector("#crossing-math"),
   mathEquations: document.querySelector("#math-equations"),
   mathSolution: document.querySelector("#math-solution"),
@@ -90,6 +92,7 @@ function drawSegments(records, snapshot) {
     const group = svgElement("g", { id: `segment-${segment.id}` });
     group.append(
       svgElement("title", {}, `${segment.label}: (${segment.start}) to (${segment.end})`),
+      svgElement("line", { x1, y1, x2, y2, class: "neighbor-highlight", "aria-hidden": "true" }),
       svgElement("line", { x1, y1, x2, y2, stroke: color, "stroke-width": affected.has(segment.id) ? 3 : 2 }),
       svgElement("circle", { cx: x1, cy: y1, r: 3, fill: color }),
       svgElement("circle", { cx: x2, cy: y2, r: 3, fill: color }),
@@ -161,10 +164,38 @@ function renderCrossingMath(snapshot) {
     `Before the crossing, ${pairOrder(snapshot.active_before)}. After the crossing, ${pairOrder(snapshot.active_after)}.`;
 }
 
+function renderNeighborChecks(actions = []) {
+  const checks = actions.filter(action => action.type === "check");
+  ui.neighborChecks.hidden = checks.length === 0;
+  ui.neighborCheckButtons.replaceChildren();
+
+  const buttons = checks.map(check => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = check.segment_ids.map(id => labels.get(id)).join(" / ");
+    return button;
+  });
+
+  function selectCheck(index) {
+    const pair = checks[index].segment_ids;
+    for (const segment of ui.segments.children) {
+      segment.classList.toggle("checked-neighbor", pair.some(id => segment.id === `segment-${id}`));
+    }
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+  }
+
+  buttons.forEach((button, index) => {
+    button.addEventListener("click", () => selectCheck(index));
+    ui.neighborCheckButtons.append(button);
+  });
+  if (buttons.length) selectCheck(0);
+}
+
 function renderSnapshot() {
   const snapshot = trace.snapshots[stepIndex];
   highlightPseudocode(snapshot.event?.type ?? "initial");
   drawSegments(trace.segments, snapshot);
+  renderNeighborChecks(snapshot.actions);
   ui.sweep.replaceChildren();
   ui.intersections.replaceChildren();
   if (snapshot.sweep_x !== null) {
@@ -275,6 +306,7 @@ function drawMarkers() {
 function showDrawingWithoutPlayback(message) {
   trace = null;
   drawSegments(customSegments, { active_after: [] });
+  renderNeighborChecks();
   ui.sweep.replaceChildren();
   ui.intersections.replaceChildren();
   ui.currentEvent.textContent = "None";
