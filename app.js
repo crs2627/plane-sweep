@@ -175,7 +175,7 @@ function drawSegments(records, snapshot) {
 
 function eventText(event) {
   const names = event.segment_ids.map(id => labels.get(id)).join("/");
-  return `${event.type}: ${names} at (${event.point.join(", ")})`;
+  return `${event.type}: ${names} at ${formatSweepPoint(event.point)}`;
 }
 
 function renderList(element, items) {
@@ -208,13 +208,14 @@ function renderCrossingMath(snapshot) {
   const [a, b] = lines;
   const coefficient = a.dy * b.dx - b.dy * a.dx;
   const constant = b.interceptNumerator * a.dx - a.interceptNumerator * b.dx;
-  const [x, y] = event.point;
+  const point = formatSweepPoint(event.point);
+  const rounded = event.point.some(value => Number(value.toFixed(2)) !== value);
   ui.mathSolution.textContent =
     `Set the two heights equal and clear the denominators. That gives ${coefficient}x = ${constant}, ` +
-    `so x = ${constant}/${coefficient}. Substituting into either line gives the crossing at (${x}, ${y}).`;
+    `so x = ${constant}/${coefficient}. Substituting into either line gives the crossing at ${point}${rounded ? " (rounded)" : ""}.`;
 
   ui.mathSolution.textContent +=
-    ` The crossing lies inside both segments because x = ${x} is between ${a.x} and ${a.endX} ` +
+    ` The crossing lies inside both segments because its x-coordinate is between ${a.x} and ${a.endX} ` +
     `for ${a.label}, and between ${b.x} and ${b.endX} for ${b.label}.`;
 
   const denominator = a.dx * b.dx;

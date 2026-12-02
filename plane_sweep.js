@@ -7,6 +7,10 @@ function sweepPoint([x, y, denominator]) {
   return [Number(x) / Number(denominator), Number(y) / Number(denominator)];
 }
 
+function formatSweepPoint(point) {
+  return `(${point.map(value => Number(value.toFixed(2))).join(", ")})`;
+}
+
 function segmentCrossing(a, b) {
   const [ax, ay] = a.left;
   const [bx, by] = b.left;
@@ -180,7 +184,7 @@ function runPlaneSweep(segments) {
       pending.set(key, crossing);
       queue.push(crossing);
       record("schedule", { segment_ids: segmentIds, point: coordinates },
-        `Schedule the crossing of ${pair} at (${coordinates.join(", ")}).`);
+        `Schedule the crossing of ${pair} at ${formatSweepPoint(coordinates)}.`);
     }
 
     if (event.type === "start") {
@@ -227,7 +231,7 @@ function runPlaneSweep(segments) {
       const point = sweepPoint(event.point);
       reportedPairs.add(segmentIds.join(","));
       result.push(point);
-      record("report", { point }, `Report the intersection at (${point.join(", ")}).`);
+      record("report", { point }, `Report the intersection at ${formatSweepPoint(point)}.`);
       checkNeighbors(above, lower);
       checkNeighbors(upper, below);
     }
