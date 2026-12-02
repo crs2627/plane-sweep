@@ -299,10 +299,10 @@ function renderSnapshot() {
 
 function highlightPseudocode(kind) {
   const descriptions = {
-    initial: "Initialization: queue endpoints and start with an empty active order",
-    start: "Start event: insert the segment, then fix adjacencies and check neighbors",
-    end: "End event: remove the segment, then check the newly exposed neighbors.",
-    intersection: "Crossing event: validate the pair, report and swap it, then check new neighbors",
+    initial: "Setup",
+    start: "Start event",
+    end: "End event",
+    intersection: "Crossing event",
   };
   for (const block of Object.keys(descriptions)) {
     const element = document.querySelector(`#code-${block}`);
@@ -346,13 +346,13 @@ ui.nextButton.addEventListener("click", () => {
       let reason;
       if (event.type === "start") {
         const neighbors = actual.map(pair => labels.get(pair.find(id => id !== event.segment_ids[0])));
-        reason = `${names[0]} slipped between ${neighbors.join(" and ")}. Each is now next to ${names[0]}.`;
+        reason = `${names[0]} is now between ${neighbors.join(" and ")}.`;
       } else if (event.type === "end") {
         reason = `Removing ${names[0]} closed the gap between ${actual[0].map(id => labels.get(id)).join(" and ")}.`;
       } else {
         reason = `${names.join(" and ")} swapped places. They stayed neighbors with each other, so the sweep only checked the new pairs on the outside.`;
       }
-      const response = correct ? "You got it! " : guess.size
+      const response = correct ? "Correct. " : guess.size
         ? `You picked ${[...guess.values()].map(pairLabel).join(" and ")}. ` : "";
       ui.predictionFeedback.textContent = `${response}The sweep checked ${pairs}. ${reason}`;
     }
