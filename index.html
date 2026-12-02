@@ -13,19 +13,18 @@
 
   <noscript><p>Open this page in a browser with JavaScript enabled to use the visualizer.</p></noscript>
 
-  <div id="drawing-controls">
-    <p id="drawing-help">Click two grid points to draw a segment. With the grid focused, use the arrow keys
-      and press Enter to place an endpoint. Endpoints may share a column across different segments.</p>
+  <div id="drawing-controls" class="lab-panel">
     <div class="controls" role="group" aria-label="Drawing controls">
       <button id="undo-button" type="button" disabled>Undo</button>
       <button id="clear-button" type="button" disabled>Clear</button>
       <button id="example-button" type="button">Load Example</button>
     </div>
+    <p id="drawing-help">Click two grid points to draw a segment, or focus the grid and use the arrow keys and Enter.</p>
     <p id="drawing-status" role="status"></p>
   </div>
 
   <div class="workspace">
-    <div class="plot">
+    <div class="plot lab-panel">
       <svg id="scene" width="580" height="520" viewBox="0 0 580 520" role="group" tabindex="0" aria-labelledby="scene-title" aria-describedby="drawing-help">
         <title id="scene-title">Line segments and sweep line</title>
         <g id="grid-layer" aria-hidden="true"></g>
@@ -52,37 +51,42 @@
         Dashed line: sweep position. Purple outline: actual neighbor check. Dashed teal outline: your guess. Active order is shown after the current event.</p>
     </div>
 
-    <div>
-      <h2>Current event</h2>
-      <p id="current-event">None</p>
-
-      <h2>Event queue</h2>
-      <ol id="event-queue"></ol>
-      <p id="queue-empty">Empty</p>
-
-      <h2>Active segments (top to bottom)</h2>
-      <ol id="active-order"></ol>
-      <p id="status-empty">None</p>
-    </div>
+    <aside class="lab-panel sweep-sidebar" aria-label="Sweep state">
+      <section>
+        <h2>Current event</h2>
+        <p id="current-event">None</p>
+      </section>
+      <section>
+        <h2>Event queue</h2>
+        <ol id="event-queue"></ol>
+        <p id="queue-empty">Empty</p>
+      </section>
+      <section>
+        <h2>Active segments <span class="order-label">(top to bottom)</span></h2>
+        <ol id="active-order"></ol>
+        <p id="status-empty">None</p>
+      </section>
+      <section>
+        <h2>Explanation</h2>
+        <p id="explanation-text" aria-live="polite">No data loaded.</p>
+        <div id="neighbor-checks" hidden>
+          <strong>Neighbor checks</strong>
+          <div id="neighbor-check-buttons" class="controls" role="group" aria-label="Choose a neighbor check"></div>
+        </div>
+        <details id="crossing-math" hidden>
+          <summary>Show the math</summary>
+          <p>Use the endpoints to find each line's slope. Divide the change in y by
+            the change in x, then use either endpoint to write the equation.</p>
+          <ul id="math-equations"></ul>
+          <p id="math-solution"></p>
+          <p id="math-difference"></p>
+          <p id="math-order"></p>
+        </details>
+      </section>
+    </aside>
   </div>
 
-  <h2>Explanation</h2>
-  <p id="explanation-text" aria-live="polite">No data loaded.</p>
-  <div id="neighbor-checks" hidden>
-    <strong>Neighbor checks</strong>
-    <div id="neighbor-check-buttons" class="controls" role="group" aria-label="Choose a neighbor check"></div>
-  </div>
-  <details id="crossing-math" hidden>
-    <summary>Show the math</summary>
-    <p>Use the endpoints to find each line's slope. Divide the change in y by
-      the change in x, then use either endpoint to write the equation.</p>
-    <ul id="math-equations"></ul>
-    <p id="math-solution"></p>
-    <p id="math-difference"></p>
-    <p id="math-order"></p>
-  </details>
-
-  <section aria-labelledby="pseudocode-title">
+  <section class="lab-panel pseudocode-panel" aria-labelledby="pseudocode-title">
     <h2 id="pseudocode-title">Pseudocode</h2>
     <p id="pseudocode-status" aria-live="polite">No event selected.</p>
     <pre id="pseudocode"><code><span id="code-initial">Q = all start and end events, ordered by x
@@ -105,8 +109,7 @@ while Q is not empty:
     <p>The highlighted block corresponds to the displayed event.</p>
   </section>
 
-  <hr>
-  <section aria-labelledby="background-title">
+  <section class="writeup" aria-labelledby="background-title">
     <h2 id="background-title">Finding segment crossings</h2>
     <p>Charlie Solari · CSCI 716</p>
     <p>Given a drawing of line segments, where do they cross? The demo works with

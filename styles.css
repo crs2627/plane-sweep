@@ -1,34 +1,95 @@
+* {
+  box-sizing: border-box;
+}
+
 body {
-  margin: 20px;
+  max-width: 1150px;
+  margin: 0 auto;
+  padding: clamp(14px, 2.4vw, 28px);
+  background: #edf2f8;
+  color: #18253b;
   font-family: system-ui, sans-serif;
-  line-height: 1.45;
+  line-height: 1.55;
+}
+
+h1 {
+  margin: 0 0 14px;
+  color: #14264a;
+  font-size: clamp(1.6rem, 2.65vw, 2.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+h2 {
+  margin: 0 0 8px;
+  color: #14264a;
+  font-size: 1.05rem;
+}
+
+.lab-panel {
+  padding: clamp(12px, 1.5vw, 17px);
+  border: 1px solid #d4dfed;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 10px #1739650b;
 }
 
 .workspace {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(250px, 1fr);
+  align-items: start;
+  gap: 16px;
 }
 
-.plot {
-  flex: 0 1 640px;
+.plot, .sweep-sidebar {
   min-width: 0;
 }
 
 #scene {
   display: block;
-  box-sizing: border-box;
   width: 100%;
-  max-width: 100%;
   height: auto;
-  border: 1px solid #9aa5b1;
+  max-width: clamp(360px, 63svh, 600px);
+  margin-inline: auto;
+  border: 1px solid #d5e0ed;
+  border-radius: 10px;
+  background: #f8fbff;
   cursor: crosshair;
   user-select: none;
 }
 
-h2 {
-  font-size: 18px;
+.sweep-sidebar > section + section {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e2eaf4;
+}
+
+.sweep-sidebar p, .sweep-sidebar ol {
+  margin: 4px 0 0;
+}
+
+.sweep-sidebar ol {
+  padding-left: 1.5em;
+}
+
+.sweep-sidebar li {
+  padding: 1px 0;
+}
+
+#current-event, #step-count {
+  color: #174b90;
+  font-weight: 650;
+}
+
+.order-label {
+  font-size: 0.82em;
+  font-weight: 500;
+}
+
+@media (max-width: 760px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 #axes-layer text {
@@ -38,6 +99,9 @@ h2 {
 
 #pseudocode {
   overflow-x: auto;
+  padding: 14px;
+  border-radius: 8px;
+  background: #f0f5fc;
 }
 
 .current-code {
@@ -58,21 +122,114 @@ h2 {
 }
 
 .controls button {
+  min-height: 38px;
+  padding: 5px 12px;
+  border: 1px solid #a7bad2;
+  border-radius: 8px;
+  background: #fff;
+  color: #15385e;
   font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.controls button:hover:not(:disabled) {
+  border-color: #245a9b;
+  background: #e9f2ff;
+}
+
+#next-button:not(:disabled) {
+  border-color: #1556a4;
+  background: #1556a4;
+  color: #fff;
+}
+
+#next-button:hover:not(:disabled) {
+  background: #114681;
+}
+
+.controls button:disabled {
+  border-color: #dce4ef;
+  background: #f4f7fb;
+  color: #66768b;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid #2765ae;
+  outline-offset: 3px;
+}
+
+#prediction, #prediction-feedback:not(:empty) {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid #cbdff7;
+  border-radius: 10px;
+  background: #edf5ff;
+}
+
+#prediction p {
+  margin: 0;
+}
+
+#crossing-math, .writeup details {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid #d4dfed;
+  border-radius: 8px;
+  background: #f8fbff;
+}
+
+summary {
+  color: #174b90;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pseudocode-panel {
+  margin-top: 16px;
+}
+
+.writeup {
+  max-width: 72ch;
+  margin: 40px auto 0;
+}
+
+.writeup h2 {
+  margin-top: 1.5em;
+  font-size: 1.35rem;
+}
+
+.writeup a {
+  color: #1556a4;
 }
 
 .plot-legend {
-  margin: 8px 0;
-  font-size: 0.9rem;
+  margin: 5px 0 0;
+  font-size: 0.85rem;
   color: #465361;
 }
 
 #drawing-controls {
-  max-width: 640px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-bottom: 12px;
+}
+
+#drawing-controls .controls {
+  margin: 0;
+}
+
+#drawing-help, #drawing-status {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #465361;
 }
 
 #drawing-status {
-  min-block-size: 1.45em;
+  flex-basis: 100%;
 }
 
 .crossing-example {
