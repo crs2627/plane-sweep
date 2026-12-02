@@ -42,7 +42,8 @@ function runPlaneSweep(segments) {
   const pending = new Map();
   const result = [];
   const snapshots = [];
-  const endpointXs = new Set();
+  const reportedPairs = new Set();
+  const endpoints = new Set();
   const ids = new Set();
   const labels = new Map();
 
@@ -61,11 +62,12 @@ function runPlaneSweep(segments) {
       throw new Error(`Give ${label} two endpoints with different x-coordinates.`);
     }
     const [left, right] = start[0] < end[0] ? [start, end] : [end, start];
-    for (const [x] of [left, right]) {
-      if (endpointXs.has(BigInt(x))) {
-        throw new Error("Place each endpoint at a different x-coordinate.");
+    for (const point of [left, right]) {
+      const key = point.join(",");
+      if (endpoints.has(key)) {
+        throw new Error(`Two segments share the endpoint (${point.join(", ")}).`);
       }
-      endpointXs.add(BigInt(x));
+      endpoints.add(key);
     }
     return { id, label, start: [...left], end: [...right] };
   });
@@ -83,7 +85,16 @@ function runPlaneSweep(segments) {
     );
   }
 
-  const sortQueue = () => queue.sort((a, b) => compareSweepX(a.point, b.point));
+  // Swap crossing neighbors before changing which segments are active at x.
+  const eventPriority = { intersection: 0, end: 1, start: 2 };
+  const sortQueue = () => queue.sort((a, b) => {
+    const order = compareSweepX(a.point, b.point) ||
+      eventPriority[a.type] - eventPriority[b.type];
+    if (order !== 0) return order;
+    // At a shared x and event type, process higher points first.
+    const height = b.point[1] * a.point[2] - a.point[1] * b.point[2];
+    return height < 0n ? -1 : height > 0n ? 1 : 0;
+  });
   const activeIds = () => active.map(segment => segment.id);
   const pairIds = (a, b) => [a.id, b.id].sort((first, second) => first - second);
   const names = ids => ids.map(id => labels.get(id)).join("/");
@@ -146,7 +157,7 @@ function runPlaneSweep(segments) {
       }
       const point = segmentCrossing(first, second);
       const order = point ? compareSweepX(point, event.point) : 0;
-      const outcome = !point ? "no_intersection" : order < 0 ? "past_intersection" : "intersection";
+      const outcome = !point ? "no_intersection" : (order < 0 || reportedPairs.has(key)) ? "past_intersection" : "intersection";
       const descriptions = {
         no_intersection: "no intersection within both segments",
         past_intersection: "their intersection is behind the sweep",
@@ -155,12 +166,12 @@ function runPlaneSweep(segments) {
       const coordinates = point ? sweepPoint(point) : null;
       record("check", { segment_ids: segmentIds, point: coordinates, result: outcome },
         `Check neighbors ${pair}: ${descriptions[outcome]}.`);
-      if (!point || order < 0) return;
+      if (!point || outcome === "past_intersection") return;
 
-      const [x, , denominator] = point;
-      if (order === 0 || (x % denominator === 0n && endpointXs.has(x / denominator))
-          || queue.some(queued => compareSweepX(point, queued.point) === 0)) {
-        throw new Error("Redraw the segments so each sweep event has a different x-coordinate.");
+      // An isolated interior crossing is already queued just before its x.
+      // Finding a new one at the current x indicates a multi-segment contact.
+      if (order === 0) {
+        throw new Error("Redraw the segments so no more than two meet at a point.");
       }
       const crossing = {
         type: "intersection", point,
@@ -214,6 +225,7 @@ function runPlaneSweep(segments) {
       active.splice(index, 2, lower, upper);
       record("swap", { segment_ids: segmentIds }, `Swap ${names(segmentIds)} in the active order.`);
       const point = sweepPoint(event.point);
+      reportedPairs.add(segmentIds.join(","));
       result.push(point);
       record("report", { point }, `Report the intersection at (${point.join(", ")}).`);
       checkNeighbors(above, lower);

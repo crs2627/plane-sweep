@@ -12,8 +12,10 @@ Watch what happens with A and B. The sweep queues their crossing, then cancels i
 
 ## Draw your own segments
 
-Choose **Draw your own** and click two grid points for each segment. Each endpoint
-needs a different x-coordinate, so the grid fits up to seven segments. For a quick
+Choose **Draw your own** and click two grid points for each segment. Different segments
+can have endpoints in the same column at different heights. Each segment still
+needs two different x-coordinates. When events share a column, the sweep
+handles crossings first, then ends, then starts. For a quick
 test, draw (1, 1) to (7, 7) and (2, 6) to (8, 0). Click **Run Sweep** and use
 **Next** to find the crossing at (4, 4). **Undo** removes the last endpoint
 in progress or the last completed segment. **Clear** empties the drawing.

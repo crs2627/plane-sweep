@@ -19,7 +19,7 @@
   </div>
   <div id="drawing-controls" hidden>
     <p id="drawing-help">Click two grid points to draw a segment. With the grid focused, use the arrow keys
-      and press Enter to place an endpoint. Use a different x-coordinate for every endpoint.</p>
+      and press Enter to place an endpoint. Endpoints may share a column across different segments.</p>
     <p>
       <button id="run-button" type="button" disabled>Run Sweep</button>
       <button id="undo-button" type="button" disabled>Undo</button>
@@ -70,6 +70,8 @@
     <h2 id="pseudocode-title">Pseudocode</h2>
     <p id="pseudocode-status" aria-live="polite">No event selected.</p>
     <pre id="pseudocode"><code><span id="code-initial">Q = all start and end events, ordered by x
+At a shared x, process crossings, then ends, then starts
+Process each group from top to bottom
 T = empty active order</span>
 while Q is not empty:
     e = remove the next event from Q
@@ -99,7 +101,9 @@ while Q is not empty:
     <p>The input is a set of line segments in the plane; the output is the set of
       intersection points. The explanation below assumes nonzero, nonvertical
       segments, no overlapping segments, no endpoint contacts, no three segments
-      meeting at one point, and distinct x-coordinates for all events.</p>
+      meeting at one point. Events at different heights can share an x-coordinate.
+      The sweep processes crossings first, then ends, then starts. Each event gets its
+      own playback step.</p>
 
     <h2>How the sweep works</h2>
     <p>A vertical line moves from left to right. The event queue contains endpoints
@@ -133,7 +137,8 @@ while Q is not empty:
     <h2>Why no crossing is missed</h2>
     <p>Maintain three invariants after each event:</p>
     <ol>
-      <li>T gives the active order immediately to the right of the event.</li>
+      <li>T tracks the active order after each event. Once all events at an x-coordinate
+        are processed, it gives the order just to the right of that x-coordinate.</li>
       <li>Each adjacent pair with a strictly future crossing has that crossing queued.</li>
       <li>All crossings at or to the left of the processed event have been reported.</li>
     </ol>

@@ -275,9 +275,14 @@ function setMode(useCustom) {
 
 function placeEndpoint(point) {
   const [x, y] = point;
-  if (firstEndpoint?.[0] === x ||
-      customSegments.some(({ start, end }) => start[0] === x || end[0] === x)) {
-    ui.drawingStatus.textContent = `x = ${x} is already in use. Choose a different x-coordinate.`;
+  if (firstEndpoint?.[0] === x) {
+    ui.drawingStatus.textContent = "Choose a different x-coordinate for the second endpoint.";
+    drawMarkers();
+    return;
+  }
+  if (customSegments.some(({ start, end }) =>
+    (start[0] === x && start[1] === y) || (end[0] === x && end[1] === y))) {
+    ui.drawingStatus.textContent = `(${x}, ${y}) is already an endpoint. Choose another point.`;
     drawMarkers();
     return;
   }
@@ -287,12 +292,10 @@ function placeEndpoint(point) {
     return;
   }
   const id = customSegments.length;
-  const label = String.fromCharCode(65 + id);
+  const label = id < 26 ? String.fromCharCode(65 + id) : `S${id + 1}`;
   customSegments.push({ id, label, start: firstEndpoint, end: point });
   firstEndpoint = null;
-  showDrawing(customSegments.length * 2 === plot.maxX + 1
-    ? `Added ${label}. All x-coordinates are in use. Run the sweep or undo a segment.`
-    : `Added ${label}. Draw another segment or run the sweep.`);
+  showDrawing(`Added ${label}. Draw another segment or run the sweep.`);
 }
 
 ui.scene.addEventListener("click", event => {
