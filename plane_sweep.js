@@ -54,7 +54,7 @@ function segmentCrossing(a, b) {
   }
   if (t < 0n || t > denominator || u < 0n || u > denominator) return null;
   if (t === 0n || t === denominator || u === 0n || u === denominator) {
-    throw new Error(`Redraw ${a.label} or ${b.label} so their crossing is inside both segments.`);
+    throw new Error(`Redraw ${a.label} or ${b.label} so their intersection is not at an endpoint.`);
   }
   return [ax * denominator + t * arx, ay * denominator + t * ary, denominator];
 }
@@ -183,7 +183,7 @@ function runPlaneSweep(segments) {
       pending.delete(key);
       queue.splice(queue.indexOf(crossing), 1);
       record("cancel", { segment_ids: segmentIds, point: sweepPoint(crossing.point) },
-        `Cancel the queued crossing of ${names(segmentIds)}; they are no longer neighbors.`);
+        `Cancel the queued intersection of ${names(segmentIds)} because they are no longer neighbors.`);
     }
 
     function checkNeighbors(first, second) {
@@ -193,7 +193,7 @@ function runPlaneSweep(segments) {
       const pair = names(segmentIds);
       if (pending.has(key)) {
         record("check", { segment_ids: segmentIds, result: "already_scheduled" },
-          `Check neighbors ${pair}: their crossing is already queued.`);
+          `Check neighbors ${pair}: their intersection is already queued.`);
         return;
       }
       const point = segmentCrossing(first, second);
@@ -221,7 +221,7 @@ function runPlaneSweep(segments) {
       pending.set(key, crossing);
       queue.push(crossing);
       record("schedule", { segment_ids: segmentIds, point: coordinates },
-        `Schedule the crossing of ${pair} at ${formatSweepPoint(coordinates)}.`);
+        `Schedule the intersection of ${pair} at ${formatSweepPoint(coordinates)}.`);
     }
 
     if (event.type === "vertical") {
@@ -250,9 +250,9 @@ function runPlaneSweep(segments) {
         const point = sweepPoint(crossing);
         result.push(point);
         record("report", { segment_ids: [a.id, segment.id], point },
-          `Report the crossing of ${a.label}/${segment.label} at ${formatSweepPoint(point)}.`);
+          `Report the intersection of ${a.label}/${segment.label} at ${formatSweepPoint(point)}.`);
       }
-      sentences.push(previousCrossing ? "The active order stays the same." : "No crossings. The active order stays the same.");
+      sentences.push(previousCrossing ? "The active order stays the same." : "No intersections. The active order stays the same.");
     } else if (event.type === "start") {
       const [x, y] = event.point;
       const below = active.findIndex(segment => heightDifference(segment, x, y) < 0n);
@@ -279,7 +279,7 @@ function runPlaneSweep(segments) {
       const indexA = active.indexOf(a);
       const indexB = active.indexOf(b);
       if (indexA < 0 || indexB < 0 || Math.abs(indexA - indexB) !== 1) {
-        throw new Error("A queued crossing must have two active neighbors.");
+        throw new Error("A queued intersection must have two active neighbors.");
       }
       const index = Math.min(indexA, indexB);
       const upper = active[index];

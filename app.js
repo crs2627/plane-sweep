@@ -212,15 +212,15 @@ function renderCrossingMath(snapshot) {
       const numerator = leftY * dx + dy * (x - leftX);
       const value = numerator % dx === 0 ? numerator / dx : `${numerator}/${dx}`;
       const rounded = point.some(coordinate => Number(coordinate.toFixed(2)) !== coordinate);
-      return `${otherLabel}: y = ${leftY} + (${dy}/${dx})(${x} − ${leftX}) = ${value}. Crossing at ${formatSweepPoint(point)}${rounded ? " (rounded)" : ""}.`;
+      return `${otherLabel}: y = ${leftY} + (${dy}/${dx})(${x} − ${leftX}) = ${value}. Intersection at ${formatSweepPoint(point)}${rounded ? " (rounded)" : ""}.`;
     }));
     ui.mathSolution.textContent = reports.length ? "" : "No active segment crosses within this y-range.";
     ui.mathDifference.textContent = "";
-    ui.mathOrder.textContent = "The sweep reports these points without changing the active order.";
+    ui.mathOrder.textContent = "The plane sweep reports these points without changing the active order.";
     return;
   }
 
-  ui.mathIntro.textContent = "Find each line’s slope from its endpoints, then use either endpoint to write its equation.";
+  ui.mathIntro.textContent = "Find each line’s slope, then use either endpoint to write its equation.";
   const lines = event.segment_ids.map(id => {
     const { label, start: [x, y], end: [endX, endY] } =
       trace.segments.find(segment => segment.id === id);
@@ -238,10 +238,10 @@ function renderCrossingMath(snapshot) {
   const rounded = event.point.some(value => Number(value.toFixed(2)) !== value);
   ui.mathSolution.textContent =
     `Set the two heights equal and clear the denominators. That gives ${coefficient}x = ${constant}, ` +
-    `so x = ${constant}/${coefficient}. Substituting into either line gives the crossing at ${point}${rounded ? " (rounded)" : ""}.`;
+    `so x = ${constant}/${coefficient}. Substituting into either line gives the intersection at ${point}${rounded ? " (rounded)" : ""}.`;
 
   ui.mathSolution.textContent +=
-    ` The crossing lies inside both segments because its x-coordinate is between ${a.x} and ${a.endX} ` +
+    ` The intersection lies inside both segments because its x-coordinate is between ${a.x} and ${a.endX} ` +
     `for ${a.label}, and between ${b.x} and ${b.endX} for ${b.label}.`;
 
   const denominator = a.dx * b.dx;
@@ -251,12 +251,12 @@ function renderCrossingMath(snapshot) {
   ui.mathDifference.textContent =
     `Subtract ${b.label}’s height from ${a.label}’s: (${coefficient}x ${offset})/${denominator}. ` +
     `That is (${coefficient}/${denominator}) × (x − (${constant}/${coefficient})). ` +
-    `The difference is ${leftSign} just before the crossing, zero at the crossing, and ${rightSign} just after it.`;
+    `The difference is ${leftSign} just before the intersection, zero at the intersection, and ${rightSign} just after it.`;
 
   const pairOrder = order => order.filter(id => event.segment_ids.includes(id))
     .map(id => labels.get(id)).join(" above ");
   ui.mathOrder.textContent =
-    `Before the crossing, ${pairOrder(snapshot.active_before)}. After the crossing, ${pairOrder(snapshot.active_after)}.`;
+    `Before the intersection, ${pairOrder(snapshot.active_before)}. After the intersection, ${pairOrder(snapshot.active_after)}.`;
 }
 
 function renderNeighborChecks(actions = []) {
@@ -391,7 +391,7 @@ function highlightPseudocode(kind, actions = []) {
     initial: "Setup",
     start: "Start event",
     end: "End event",
-    intersection: "Crossing event",
+    intersection: "Intersection event",
     vertical: "Vertical segment",
   };
   for (const block of Object.keys(descriptions)) {
@@ -455,7 +455,7 @@ ui.nextButton.addEventListener("click", () => {
       } else {
         reason = `${names.join(" and ")} swapped places. They stayed neighbors with each other, so the sweep only checked the new pairs on the outside.`;
       }
-      const response = correct ? "Correct. " : guess.size
+      const response = correct ? "Correct! " : guess.size
         ? `You picked ${[...guess.values()].map(pairLabel).join(" and ")}. ` : "";
       ui.predictionFeedback.textContent = `${response}The sweep checked ${pairs}. ${reason}`;
     }
@@ -535,7 +535,7 @@ function updateDrawingControls(message) {
 function refreshSweep(message) {
   updateDrawingControls(message);
   if (customSegments.length === 0) {
-    showDrawingWithoutPlayback("Draw a segment to see the sweep events.");
+    showDrawingWithoutPlayback("Draw a segment to see the plane sweep events.");
     return;
   }
 
@@ -554,7 +554,7 @@ function refreshSweep(message) {
 function loadExample() {
   customSegments.splice(0, customSegments.length, ...exampleSegments);
   firstEndpoint = null;
-  refreshSweep("Example loaded. Click Next to step through it or edit the drawing.");
+  refreshSweep("Example loaded. Click Next to step through the plane sweep algorithm or edit the drawing.");
 }
 
 function placeEndpoint(point) {
@@ -579,7 +579,7 @@ function placeEndpoint(point) {
   const label = id < 26 ? String.fromCharCode(65 + id) : `S${id + 1}`;
   customSegments.push({ id, label, start: firstEndpoint, end: point });
   firstEndpoint = null;
-  refreshSweep(`Added ${label}. Click Next to step through the sweep or draw another segment.`);
+  refreshSweep(`Added ${label}. Click Next to step through the plane sweep algorithm or draw another segment.`);
 }
 
 ui.scene.addEventListener("click", event => {
